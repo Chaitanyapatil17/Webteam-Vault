@@ -11,14 +11,39 @@ import { notFoundHandler } from './middleware/notFoundHandler.js';
 export function createApp(): Express {
   const app = express();
 
-  // Security and utilities middleware
-  app.use(helmet());
+  // Trust reverse proxy headers (required on Render, Heroku, AWS for secure HTTPS cookies)
+  app.set('trust proxy', 1);
+
+  // Security headers
   app.use(
-    cors({
-      origin: env.FRONTEND_URL,
-      credentials: true,
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
+
+  // Flexible CORS configuration (supports comma-separated frontend URLs or regex for Vercel preview deploys)
+  const allowedOrigins = env.FRONTEND_URL.split(',').map((url) => url.trim());
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+          return callback(null, true);
+        }
+        // Allow Vercel preview deployment URLs if FRONTEND_URL contains vercel.app
+        if (origin.endsWith('.vercel.app') && allowedOrigins.some((u) => u.includes('vercel.app'))) {
+          return callback(null, true);
+        }
+        return callback(new Error(`Origin ${origin} not allowed by CORS`));
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+      exposedHeaders: ['Set-Cookie'],
+    })
+  );
+
   app.use(cookieParser());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
