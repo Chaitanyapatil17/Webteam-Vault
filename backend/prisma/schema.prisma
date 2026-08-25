@@ -1,0 +1,138 @@
+// Prisma schema for Zoho Vault-inspired MVP
+// Datasource: PostgreSQL (running on host port 5433)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VaultItemType {
+  LOGIN
+  SECURE_NOTE
+  CARD
+  IDENTITY
+}
+
+enum SharePermission {
+  VIEW
+  EDIT
+}
+
+enum AuditAction {
+  USER_REGISTERED
+  USER_LOGIN
+  USER_LOGOUT
+  VAULT_UNLOCKED
+  VAULT_ITEM_CREATED
+  VAULT_ITEM_ACCESSED
+  VAULT_ITEM_UPDATED
+  VAULT_ITEM_DELETED
+  VAULT_ITEM_FAVORITED
+  VAULT_ITEM_UNFAVORITED
+  FOLDER_CREATED
+  FOLDER_UPDATED
+  FOLDER_DELETED
+  PASSWORD_GENERATED
+  SHARE_CREATED
+  SHARE_REVOKED
+  PROFILE_UPDATED
+}
+
+model User {
+  id                   String      @id @default(uuid())
+  email                String      @unique
+  passwordHash         String      @map("password_hash")
+  name                 String
+  vaultSalt            String      @default("") @map("vault_salt")
+  publicKey            String?     @map("public_key") @db.Text
+  encryptedPrivateKey  String?     @map("encrypted_private_key") @db.Text
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  folders              Folder[]
+  vaultItems           VaultItem[]
+  sharesSent           Share[]     @relation("SharesSent")
+  sharesReceived       Share[]     @relation("SharesReceived")
+  auditLogs            AuditLog[]
+
+  @@map("users")
+}
+
+model Folder {
+  id         String      @id @default(uuid())
+  userId     String      @map("user_id")
+  name       String
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vaultItems VaultItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("folders")
+}
+
+model VaultItem {
+  id            String        @id @default(uuid())
+  userId        String        @map("user_id")
+  folderId      String?       @map("folder_id")
+  type          VaultItemType @default(LOGIN)
+  title         String
+  username      String?
+  websiteUrl    String?       @map("website_url")
+  encryptedData String        @map("encrypted_data") @db.Text
+  favorite      Boolean       @default(false)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder        Folder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  shares        Share[]
+
+  @@index([userId])
+  @@index([folderId])
+  @@index([favorite])
+  @@map("vault_items")
+}
+
+model Share {
+  id            String          @id @default(uuid())
+  vaultItemId   String          @map("vault_item_id")
+  ownerId       String          @map("owner_id")
+  recipientId   String          @map("recipient_id")
+  permission    SharePermission @default(VIEW)
+  encryptedData String          @map("encrypted_data") @db.Text
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  vaultItem     VaultItem       @relation(fields: [vaultItemId], references: [id], onDelete: Cascade)
+  owner         User            @relation("SharesSent", fields: [ownerId], references: [id], onDelete: Cascade)
+  recipient     User            @relation("SharesReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([vaultItemId, recipientId])
+  @@index([recipientId])
+  @@index([ownerId])
+  @@map("shares")
+}
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  userId       String      @map("user_id")
+  action       AuditAction
+  resourceType String?     @map("resource_type")
+  resourceId   String?     @map("resource_id")
+  metadata     Json?
+  ipAddress    String?     @map("ip_address")
+  userAgent    String?     @map("user_agent")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
