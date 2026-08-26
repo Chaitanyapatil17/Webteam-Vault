@@ -1,4 +1,4 @@
-import express, { Express } from 'express';
+import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -51,6 +51,23 @@ export function createApp(): Express {
   if (env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
   }
+
+  // Root & direct health check endpoints for cloud load balancers and Render pings
+  app.get('/', (_req: Request, res: Response) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'Webteam Vault API',
+      version: '1.0.0',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/health', (_req: Request, res: Response) => {
+    res.status(200).json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    });
+  });
 
   // Mount API router
   app.use('/api', apiRouter);
