@@ -16,26 +16,30 @@ import {
   updateFolderApi,
   deleteFolderApi,
 } from '../services/folderApi';
+import { useAuthStore } from '../../../stores/authStore';
 import { useVaultStore } from '../stores/useVaultStore';
 
 export const VAULT_ITEMS_QUERY_KEY = ['vault_items'];
 export const FOLDERS_QUERY_KEY = ['folders'];
 
 export function useVaultData(params?: VaultQueryParams) {
+  const { user } = useAuthStore();
   const setFolders = useVaultStore((state) => state.setFolders);
 
   const itemsQuery = useQuery({
-    queryKey: [...VAULT_ITEMS_QUERY_KEY, params],
+    queryKey: [...VAULT_ITEMS_QUERY_KEY, user?.id, params],
     queryFn: () => fetchVaultItems(params),
+    enabled: !!user?.id,
   });
 
   const foldersQuery = useQuery({
-    queryKey: FOLDERS_QUERY_KEY,
+    queryKey: [...FOLDERS_QUERY_KEY, user?.id],
     queryFn: async () => {
       const data = await fetchFolders();
       setFolders(data);
       return data;
     },
+    enabled: !!user?.id,
   });
 
   return {
@@ -50,9 +54,12 @@ export function useVaultData(params?: VaultQueryParams) {
 }
 
 export function useVaultMutations() {
+  const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   const invalidateVault = () => {
+    queryClient.invalidateQueries({ queryKey: [...VAULT_ITEMS_QUERY_KEY, user?.id] });
+    queryClient.invalidateQueries({ queryKey: [...FOLDERS_QUERY_KEY, user?.id] });
     queryClient.invalidateQueries({ queryKey: VAULT_ITEMS_QUERY_KEY });
     queryClient.invalidateQueries({ queryKey: FOLDERS_QUERY_KEY });
   };

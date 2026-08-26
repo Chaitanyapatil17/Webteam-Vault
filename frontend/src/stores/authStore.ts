@@ -3,8 +3,14 @@ import { AuthState, User } from '../types';
 import { loginUser, registerUser, logoutUser, getCurrentUser } from '../services/authApi';
 import { useVaultStore } from '../features/vault/stores/useVaultStore';
 import { deriveVaultKey, generateRandomSalt } from '../features/vault/services/vaultCrypto';
+import { queryClient } from '../lib/queryClient';
 
-export const useAuthStore = create<AuthState>((set) => ({
+export function purgeSessionState() {
+  useVaultStore.getState().resetVaultState();
+  queryClient.clear();
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true, // Start in loading state until session check completes
@@ -14,20 +20,32 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       set({ isLoading: true, error: null });
       const user = await getCurrentUser();
+      const currentUser = get().user;
+
+      // If user changed during checkAuth, purge stale vault state
+      if (currentUser && currentUser.id !== user.id) {
+        purgeSessionState();
+      }
+
       set({ user, isAuthenticated: true, isLoading: false });
     } catch {
       // 401 or network failure - user is unauthenticated
+      purgeSessionState();
       set({ user: null, isAuthenticated: false, isLoading: false });
-      useVaultStore.getState().lockVault();
     }
   },
 
   login: async (credentials) => {
     try {
       set({ isLoading: true, error: null });
+
+      // 1. Purge any previous user session, caches, and vault memory
+      purgeSessionState();
+
+      // 2. Perform login request
       const user = await loginUser(credentials);
 
-      // Derive VaultKey in browser memory directly using user's password and returned salt
+      // 3. Derive VaultKey in browser memory directly using user's password and returned salt
       if (user.vaultSalt) {
         const vaultKey = await deriveVaultKey(credentials.password, user.vaultSalt);
         useVaultStore.getState().setVaultKey(vaultKey);
@@ -52,10 +70,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       set({ isLoading: true, error: null });
 
-      // Generate client-side random 128-bit salt
+      // 1. Purge any previous user session, caches, and vault memory
+      purgeSessionState();
+
+      // 2. Generate client-side random 128-bit salt
       const clientSalt = data.vaultSalt || generateRandomSalt();
 
-      // Register with backend, explicitly passing the vaultSalt
+      // 3. Register with backend, explicitly passing the vaultSalt
       const user = await registerUser({
         name: data.name,
         email: data.email,
@@ -63,12 +84,12 @@ export const useAuthStore = create<AuthState>((set) => ({
         vaultSalt: clientSalt,
       });
 
-      // Derive VaultKey in browser memory using the confirmed user's vaultSalt
+      // 4. Derive VaultKey in browser memory using the confirmed user's vaultSalt
       const confirmedSalt = user.vaultSalt || clientSalt;
       const vaultKey = await deriveVaultKey(data.password, confirmedSalt);
       useVaultStore.getState().setVaultKey(vaultKey);
 
-      // Initialize fresh RSA keypair for sharing
+      // 5. Initialize fresh RSA keypair for sharing
       try {
         await useVaultStore.getState().initUserKeypair(user, vaultKey);
       } catch (e) {
@@ -90,8 +111,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Ignore network failure on logout
     } finally {
-      // Purge in-memory crypto keys and reset auth state
-      useVaultStore.getState().lockVault();
+      // Purge in-memory crypto keys, query caches, and reset auth state
+      purgeSessionState();
       set({ user: null, isAuthenticated: false, isLoading: false, error: null });
     }
   },

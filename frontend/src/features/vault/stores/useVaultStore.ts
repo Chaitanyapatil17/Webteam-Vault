@@ -29,6 +29,7 @@ interface VaultStoreState {
   unlockVault: (masterPassword: string, user: User) => Promise<void>;
   initUserKeypair: (user: User, vaultKey: CryptoKey) => Promise<CryptoKey>;
   lockVault: () => void;
+  resetVaultState: () => void;
 
   // Filter & Search State
   searchQuery: string;
@@ -123,6 +124,26 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
       isItemModalOpen: false,
       isShareModalOpen: false,
       shareItem: null,
+    });
+  },
+
+  resetVaultState: () => {
+    set({
+      vaultKey: null,
+      userPrivateKey: null,
+      isUnlocked: false,
+      selectedItem: null,
+      initialItemData: null,
+      isItemModalOpen: false,
+      isFolderModalOpen: false,
+      isUnlockModalOpen: false,
+      isShareModalOpen: false,
+      shareItem: null,
+      folders: [],
+      searchQuery: '',
+      activeFolderId: null,
+      isFavoriteOnly: false,
+      activeType: 'ALL',
     });
   },
 
