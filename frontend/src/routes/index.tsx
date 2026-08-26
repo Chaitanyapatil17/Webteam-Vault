@@ -4,6 +4,7 @@ import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { VaultPage } from '../pages/VaultPage';
+import { FoldersPage } from '../pages/FoldersPage';
 import { SecurityPage } from '../pages/SecurityPage';
 import { GeneratorPage } from '../pages/GeneratorPage';
 import { SharedPage } from '../pages/SharedPage';
@@ -53,6 +54,20 @@ export const router = createBrowserRouter([
       {
         path: ':section',
         element: <VaultPage />,
+      },
+    ],
+  },
+  {
+    path: '/folders',
+    element: (
+      <ProtectedRoute>
+        <AppLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: <FoldersPage />,
       },
     ],
   },

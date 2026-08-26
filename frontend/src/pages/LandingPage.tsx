@@ -267,27 +267,20 @@ export const LandingPage: React.FC = () => {
       {/* ========================================================================= */}
       {/* 2. HERO SECTION (2-COLUMN EDITORIAL HEADLINE & REGISTRATION CARD) */}
       {/* ========================================================================= */}
-      <section className="relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-24 bg-gradient-to-b from-[#f8fafc] via-[#f1f6fd] to-[#e8f1fd] border-b border-slate-200/60 min-h-[75vh] lg:min-h-[85vh] flex items-center">
+      <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-white via-white to-blue-50/50 border-b border-slate-200/50 min-h-[75vh] lg:min-h-[82vh] flex items-center">
         {/* Soft Ambient Radial Accents */}
-        <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-blue-200/30 blur-[130px] rounded-full pointer-events-none -z-10" />
-        <div className="absolute bottom-0 left-10 w-[500px] h-[500px] bg-sky-200/25 blur-[120px] rounded-full pointer-events-none -z-10" />
+        <div className="absolute top-1/2 left-1/3 -translate-y-1/2 w-[700px] h-[500px] bg-blue-100/40 blur-[140px] rounded-full pointer-events-none -z-10" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             {/* LEFT COLUMN: Large Editorial Headline & CTAs */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Trust Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-blue-200/80 text-blue-700 text-xs font-semibold shadow-sm backdrop-blur-sm">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <span>Zero-Knowledge Architecture • Client-Side Encryption</span>
-              </div>
-
-              {/* Large Editorial Headline with Stable First 2 Lines & Rotating Word */}
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+            <div className="lg:col-span-7 space-y-7">
+              {/* Large Editorial Headline with Stable First 2 Lines & Animated Word */}
+              <h1 className="text-5xl sm:text-6xl lg:text-[4.5rem] xl:text-[5rem] font-black tracking-tight text-slate-900 leading-[1.02]">
                 The safest way <br />
                 to manage your <br />
                 <span
-                  className={`inline-block text-blue-600 transition-all duration-250 ease-out transform ${
+                  className={`inline-block text-[#1a4fd4] transition-all duration-250 ease-out transform ${
                     isWordFading ? 'opacity-0 -translate-y-2' : 'opacity-100 translate-y-0'
                   }`}
                 >
@@ -295,169 +288,128 @@ export const LandingPage: React.FC = () => {
                 </span>
               </h1>
 
-              {/* Supporting Text */}
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Secure your passwords, notes, cards, identities, and other sensitive information in one protected vault.
-              </p>
-
               {/* CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link to="/register">
-                  <Button size="lg" className="gap-2 text-base px-7 h-12 bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-600/25 font-bold">
-                    <span>Get Started</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-                <Link to="/login">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="gap-2 text-base px-7 h-12 border-slate-300 bg-white/90 hover:bg-white text-slate-700 font-semibold shadow-sm"
+                  <button
+                    type="button"
+                    className="h-11 px-7 bg-black hover:bg-slate-800 text-white font-bold text-xs tracking-wider uppercase rounded-xs transition-colors shadow-sm"
                   >
-                    <Lock className="w-4 h-4 text-blue-600" />
-                    <span>Sign In</span>
-                  </Button>
+                    CONTACT SALES
+                  </button>
                 </Link>
-              </div>
-
-              {/* Cryptographic Trust Badges */}
-              <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-slate-200/70 max-w-lg">
-                <div>
-                  <p className="text-base font-extrabold text-slate-900">600,000</p>
-                  <p className="text-[11px] text-slate-500 font-medium">PBKDF2 Rounds</p>
-                </div>
-                <div>
-                  <p className="text-base font-extrabold text-slate-900">AES-256-GCM</p>
-                  <p className="text-[11px] text-slate-500 font-medium">Client Cipher</p>
-                </div>
-                <div>
-                  <p className="text-base font-extrabold text-slate-900">RSA-OAEP</p>
-                  <p className="text-[11px] text-slate-500 font-medium">2048-bit Sharing</p>
-                </div>
-                <div>
-                  <p className="text-base font-extrabold text-slate-900">100% Volatile</p>
-                  <p className="text-[11px] text-slate-500 font-medium">In-Memory RAM</p>
-                </div>
+                <a href="#showcase">
+                  <button
+                    type="button"
+                    className="h-11 px-6 bg-white hover:bg-slate-50 text-slate-900 border border-black font-bold text-xs tracking-wider uppercase rounded-xs transition-colors flex items-center gap-2 shadow-xs"
+                  >
+                    <span className="text-[10px]">▶</span>
+                    <span>WATCH OVERVIEW</span>
+                  </button>
+                </a>
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Large White "Get started today!" Registration Card */}
+            {/* RIGHT COLUMN: Professional "Get started today!" Registration Card */}
             <div className="lg:col-span-5">
-              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xl shadow-blue-900/5 relative">
+              <div className="bg-white rounded-[8px] px-8 sm:px-10 pt-12 sm:pt-14 pb-12 sm:pb-14 border border-slate-200/90 shadow-xl shadow-slate-200/60 relative">
                 {/* Card Header */}
-                <div className="space-y-1 pb-4 border-b border-slate-100">
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                    Get started today!
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Create your free, zero-knowledge encrypted vault.
-                  </p>
-                </div>
+                <h2 className="text-2xl sm:text-[1.65rem] font-bold text-slate-900 tracking-tight mb-7">
+                  Get started today!
+                </h2>
 
                 {/* Form */}
-                <form onSubmit={handleHeroRegister} className="mt-5 space-y-4">
+                <form onSubmit={handleHeroRegister} className="space-y-4">
                   {displayedRegError && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-700">
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-[3px] flex items-start gap-2 text-xs text-red-700">
                       <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                       <span>{displayedRegError}</span>
                     </div>
                   )}
 
                   {/* Email */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700">
-                      Email
-                    </label>
+                  <div>
                     <input
                       type="email"
                       required
-                      placeholder="you@company.com"
+                      placeholder="Email *"
                       value={regEmail}
                       onChange={(e) => {
                         setRegEmail(e.target.value);
                         if (displayedRegError) clearError();
                       }}
                       disabled={isRegistering}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                      className="w-full h-[60px] px-4 bg-white border border-slate-300 rounded-[3px] text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-blue-600 transition-colors"
                     />
                   </div>
 
                   {/* Password */}
-                  <div className="space-y-1.5 relative">
-                    <label className="block text-xs font-bold text-slate-700">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showRegPassword ? 'text' : 'password'}
-                        required
-                        placeholder="••••••••••••"
-                        value={regPassword}
-                        onChange={(e) => {
-                          setRegPassword(e.target.value);
-                          if (displayedRegError) clearError();
-                        }}
-                        disabled={isRegistering}
-                        className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-mono"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowRegPassword(!showRegPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                        tabIndex={-1}
-                      >
-                        {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Confirm Password */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700">
-                      Confirm Password
-                    </label>
+                  <div className="relative">
                     <input
                       type={showRegPassword ? 'text' : 'password'}
                       required
-                      placeholder="••••••••••••"
+                      placeholder="Password *"
+                      value={regPassword}
+                      onChange={(e) => {
+                        setRegPassword(e.target.value);
+                        if (displayedRegError) clearError();
+                      }}
+                      disabled={isRegistering}
+                      className="w-full h-[60px] pl-4 pr-12 bg-white border border-slate-300 rounded-[3px] text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-blue-600 transition-colors font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword(!showRegPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 flex items-center justify-center"
+                      tabIndex={-1}
+                    >
+                      {showRegPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                    </button>
+                  </div>
+
+                  {/* Confirm Password */}
+                  <div>
+                    <input
+                      type={showRegPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Confirm Password *"
                       value={regConfirmPassword}
                       onChange={(e) => {
                         setRegConfirmPassword(e.target.value);
                         if (displayedRegError) clearError();
                       }}
                       disabled={isRegistering}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-mono"
+                      className="w-full h-[60px] px-4 bg-white border border-slate-300 rounded-[3px] text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-blue-600 transition-colors font-mono"
                     />
                   </div>
 
                   {/* Terms & Privacy Checkbox */}
-                  <label className="flex items-start gap-2.5 cursor-pointer pt-1 text-xs text-slate-600 select-none">
+                  <label className="flex items-center gap-2.5 cursor-pointer pt-1 text-xs text-slate-600 select-none">
                     <input
                       type="checkbox"
                       checked={regAgreed}
                       onChange={(e) => setRegAgreed(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
+                      className="w-4 h-4 rounded-[2px] text-blue-600 focus:ring-blue-500 border-slate-300 shrink-0"
                     />
                     <span>
-                      I agree to the <span className="text-blue-600 font-semibold">Terms of Service</span> and{' '}
-                      <span className="text-blue-600 font-semibold">Privacy Policy</span>.
+                      I agree to the <span className="underline font-medium text-slate-900">Terms of Service</span> and{' '}
+                      <span className="underline font-medium text-slate-900">Privacy Policy</span>.
                     </span>
                   </label>
 
                   {/* Submit Button */}
-                  <Button
+                  <button
                     type="submit"
-                    isLoading={isRegistering}
                     disabled={isRegistering}
-                    className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm uppercase tracking-wider rounded-xl shadow-lg shadow-blue-600/25 transition-all mt-2"
+                    className="w-full h-[60px] bg-[#e42528] hover:bg-[#c91b1e] text-white font-bold text-xs sm:text-sm tracking-wider uppercase rounded-[3px] transition-colors shadow-xs flex items-center justify-center gap-2 mt-4"
                   >
-                    CREATE YOUR VAULT
-                  </Button>
+                    {isRegistering ? 'CREATING VAULT...' : 'SIGN UP FOR FREE'}
+                  </button>
 
                   {/* Already have an account */}
-                  <p className="text-xs text-center text-slate-500 pt-2">
+                  <p className="text-sm text-center text-slate-600 pt-5">
                     Already have an account?{' '}
-                    <Link to="/login" className="text-blue-600 hover:underline font-bold">
+                    <Link to="/login" className="text-[#1a4fd4] hover:underline font-bold">
                       Sign In
                     </Link>
                   </p>

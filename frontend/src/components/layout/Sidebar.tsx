@@ -53,6 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     location.pathname === '/vault' && !location.search.includes('view=dashboard');
   const isDashboardActive =
     location.pathname === '/vault' && location.search.includes('view=dashboard');
+  const isFolderActive = location.pathname.startsWith('/folders');
   const isAuditActive = location.pathname.startsWith('/audit-logs');
   const isSettingsActive = location.pathname.startsWith('/settings');
 
@@ -84,10 +85,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         )}
       >
         {/* ========================================================================= */}
-        {/* 1. PRIMARY NAVIGATION RAIL (Narrow Dark Navy Rail) */}
+        {/* 1. PRIMARY NAVIGATION RAIL (Narrow Dark Navy Rail ~72px) */}
         {/* ========================================================================= */}
-        <aside className="w-16 bg-[#0b1736] text-slate-300 flex flex-col justify-between shrink-0 border-r border-[#070f24] py-2">
-          <nav className="flex flex-col items-center space-y-1">
+        <aside className="w-[72px] bg-[#0b1736] text-slate-300 flex flex-col justify-between shrink-0 border-r border-[#070f24] py-3">
+          <nav className="flex flex-col items-center space-y-2">
             {/* Dashboard Rail Item */}
             <NavLink
               to="/vault?view=dashboard"
@@ -98,14 +99,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 handleNavClick();
               }}
               className={cn(
-                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                'w-15 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-medium transition-all group',
                 isDashboardActive
-                  ? 'bg-[#142858] text-white font-semibold'
+                  ? 'bg-[#142858] text-white font-bold shadow-xs'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               )}
               title="Dashboard"
             >
-              <LayoutDashboard className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <LayoutDashboard className="w-5 h-5 mb-1.5 text-slate-300 group-hover:text-white" />
               <span>Dashboard</span>
             </NavLink>
 
@@ -119,44 +120,51 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 handleNavClick();
               }}
               className={cn(
-                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                'w-15 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-medium transition-all group',
                 isPasswordsActive
-                  ? 'bg-[#142858] text-white font-semibold'
+                  ? 'bg-[#142858] text-white font-bold shadow-xs'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               )}
               title="Passwords & Vault"
             >
-              <KeyRound className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <KeyRound className="w-5 h-5 mb-1.5 text-slate-300 group-hover:text-white" />
               <span>Passwords</span>
             </NavLink>
 
             {/* Folder Rail Item */}
-            <button
-              type="button"
+            <NavLink
+              to="/folders"
               onClick={() => {
-                openFolderModal();
+                setActiveFolderId(null);
+                setIsFavoriteOnly(false);
+                setActiveType('ALL');
                 handleNavClick();
               }}
-              className="w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all group"
+              className={cn(
+                'w-15 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-medium transition-all group',
+                isFolderActive
+                  ? 'bg-[#142858] text-white font-bold shadow-xs'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              )}
               title="Folders"
             >
-              <FolderClosed className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <FolderClosed className="w-5 h-5 mb-1.5 text-slate-300 group-hover:text-white" />
               <span>Folder</span>
-            </button>
+            </NavLink>
 
             {/* Audit Rail Item */}
             <NavLink
               to="/audit-logs"
               onClick={handleNavClick}
               className={cn(
-                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                'w-15 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-medium transition-all group',
                 isAuditActive
-                  ? 'bg-[#142858] text-white font-semibold'
+                  ? 'bg-[#142858] text-white font-bold shadow-xs'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               )}
               title="Audit Logs"
             >
-              <History className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <History className="w-5 h-5 mb-1.5 text-slate-300 group-hover:text-white" />
               <span>Audit</span>
             </NavLink>
 
@@ -165,27 +173,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               to="/settings"
               onClick={handleNavClick}
               className={cn(
-                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                'w-15 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-medium transition-all group',
                 isSettingsActive
-                  ? 'bg-[#142858] text-white font-semibold'
+                  ? 'bg-[#142858] text-white font-bold shadow-xs'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               )}
               title="Settings"
             >
-              <Settings className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <Settings className="w-5 h-5 mb-1.5 text-slate-300 group-hover:text-white" />
               <span>Settings</span>
             </NavLink>
           </nav>
         </aside>
 
         {/* ========================================================================= */}
-        {/* 2. SECONDARY SIDEBAR (White Panel with Compact Navigation) */}
+        {/* 2. SECONDARY SIDEBAR (White Panel ~224px wide) */}
         {/* ========================================================================= */}
-        {!isSecondaryCollapsed && (
-          <aside className="w-48 bg-white border-r border-slate-200 flex flex-col h-full overflow-y-auto text-xs text-slate-700 py-2.5 px-2 space-y-4">
+        {!isSecondaryCollapsed && isPasswordsActive && (
+          <aside className="w-56 bg-white border-r border-slate-200 flex flex-col h-full overflow-y-auto text-sm text-slate-700 py-3 px-2.5 space-y-4">
             {/* Top Collapse Toggle Button */}
-            <div className="flex items-center justify-between px-2 pb-1 border-b border-slate-100">
-              <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+            <div className="flex items-center justify-between px-2 pb-1.5 border-b border-slate-100">
+              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                 Vault
               </span>
               <button
@@ -194,12 +202,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors"
                 title="Collapse sidebar"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-4 h-4" />
               </button>
             </div>
 
             {/* Primary Passwords Links */}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {/* All Passwords */}
               <NavLink
                 to="/vault"
@@ -210,13 +218,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   handleNavClick();
                 }}
                 className={cn(
-                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                  'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                   isPasswordsActive && activeFolderId === null && !isFavoriteOnly && activeType === 'ALL'
-                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                     : 'text-slate-700 hover:bg-slate-50'
                 )}
               >
-                <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                <KeyRound className="w-4 h-4 text-slate-500" />
                 <span>All Passwords</span>
               </NavLink>
 
@@ -230,13 +238,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   handleNavClick();
                 }}
                 className={cn(
-                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                  'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                   activeType === 'LOGIN' && activeFolderId === null && !isFavoriteOnly
-                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                     : 'text-slate-700 hover:bg-slate-50'
                 )}
               >
-                <Fingerprint className="w-3.5 h-3.5 text-slate-500" />
+                <Fingerprint className="w-4 h-4 text-slate-500" />
                 <span>Passkeys</span>
               </button>
 
@@ -249,13 +257,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   handleNavClick();
                 }}
                 className={cn(
-                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                  'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                   isFavoriteOnly
-                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                     : 'text-slate-700 hover:bg-slate-50'
                 )}
               >
-                <Star className="w-3.5 h-3.5 text-slate-500" />
+                <Star className="w-4 h-4 text-slate-500" />
                 <span>Favorites</span>
               </button>
 
@@ -267,16 +275,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   setIsFavoriteOnly(false);
                   handleNavClick();
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors text-left"
               >
-                <Trash2 className="w-3.5 h-3.5 text-slate-400" />
+                <Trash2 className="w-4 h-4 text-slate-400" />
                 <span>Trash</span>
               </button>
             </div>
 
             {/* Category Section */}
             <div className="space-y-1">
-              <div className="px-2.5 text-[11px] font-bold text-slate-800">
+              <div className="px-2.5 text-xs font-bold text-slate-800">
                 Category
               </div>
               <div className="space-y-0.5">
@@ -294,13 +302,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                         handleNavClick();
                       }}
                       className={cn(
-                        'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                        'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                         isSelected
-                          ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                          ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                           : 'text-slate-700 hover:bg-slate-50'
                       )}
                     >
-                      <Icon className="w-3.5 h-3.5 text-slate-400" />
+                      <Icon className="w-4 h-4 text-slate-400" />
                       <span>{cat.label}</span>
                     </button>
                   );
@@ -310,7 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
 
             {/* Folder Section */}
             <div className="space-y-1">
-              <div className="px-2.5 flex items-center justify-between text-[11px] font-bold text-slate-800">
+              <div className="px-2.5 flex items-center justify-between text-xs font-bold text-slate-800">
                 <span>Folder</span>
                 <button
                   type="button"
@@ -321,13 +329,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   className="p-0.5 text-slate-400 hover:text-blue-600 rounded transition-colors"
                   title="Add Folder"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-0.5">
                 {folders.length === 0 ? (
-                  <span className="px-2.5 text-[11px] text-slate-400 block">No folders</span>
+                  <span className="px-3 text-xs text-slate-400 block py-1">No folders</span>
                 ) : (
                   folders.map((folder) => {
                     const isSelected = activeFolderId === folder.id;
@@ -341,17 +349,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                           handleNavClick();
                         }}
                         className={cn(
-                          'w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                          'w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                           isSelected
-                            ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                            ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                             : 'text-slate-700 hover:bg-slate-50'
                         )}
                       >
-                        <div className="flex items-center gap-1.5 truncate">
-                          <FolderIcon className="w-3 h-3 text-blue-500 shrink-0" />
+                        <div className="flex items-center gap-2 truncate">
+                          <FolderIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                           <span className="truncate">{folder.name}</span>
                         </div>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-xs text-slate-400 font-mono">
                           {folder.itemCount}
                         </span>
                       </button>
@@ -362,9 +370,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
             </div>
 
             {/* Tools / Tags Section */}
-            <div className="space-y-1 pt-1 border-t border-slate-100">
-              <div className="px-2.5 text-[11px] font-bold text-slate-800">
-                Security & Tools
+            <div className="space-y-1 pt-2 border-t border-slate-100">
+              <div className="px-2.5 text-xs font-bold text-slate-800">
+                Tags & Tools
               </div>
               <div className="space-y-0.5">
                 <NavLink
@@ -372,14 +380,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   onClick={handleNavClick}
                   className={({ isActive }) =>
                     cn(
-                      'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                      'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                       isActive
-                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                         : 'text-slate-700 hover:bg-slate-50'
                     )
                   }
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   <span>Password Health</span>
                 </NavLink>
 
@@ -388,14 +396,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   onClick={handleNavClick}
                   className={({ isActive }) =>
                     cn(
-                      'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                      'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                       isActive
-                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                         : 'text-slate-700 hover:bg-slate-50'
                     )
                   }
                 >
-                  <Wand2 className="w-3.5 h-3.5 text-purple-600" />
+                  <Wand2 className="w-4 h-4 text-purple-600" />
                   <span>Generator</span>
                 </NavLink>
 
@@ -404,14 +412,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   onClick={handleNavClick}
                   className={({ isActive }) =>
                     cn(
-                      'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                      'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left',
                       isActive
-                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-bold'
                         : 'text-slate-700 hover:bg-slate-50'
                     )
                   }
                 >
-                  <Share2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <Share2 className="w-4 h-4 text-indigo-600" />
                   <span>Shared Items</span>
                 </NavLink>
               </div>
@@ -420,15 +428,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         )}
 
         {/* If secondary sidebar is collapsed, show expand button */}
-        {isSecondaryCollapsed && (
-          <div className="w-6 bg-slate-50 border-r border-slate-200 flex items-start justify-center pt-2">
+        {isSecondaryCollapsed && isPasswordsActive && (
+          <div className="w-7 bg-slate-50 border-r border-slate-200 flex items-start justify-center pt-3">
             <button
               type="button"
               onClick={() => setIsSecondaryCollapsed(false)}
               className="p-1 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-200/60 transition-colors"
               title="Expand sidebar"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         )}

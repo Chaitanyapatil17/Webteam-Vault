@@ -13,6 +13,9 @@ export interface HealthItemReport {
   isOld: boolean;
   ageInDays: number;
   isHealthy: boolean;
+  containsUsername: boolean;
+  isDictionary: boolean;
+  isRecycled: boolean;
 }
 
 export interface ReusedPasswordCluster {
@@ -30,11 +33,29 @@ export interface HealthSummary {
   oldCount: number;
   strongCount: number;
   healthyCount: number;
+  containsUsernameCount: number;
+  dictionaryCount: number;
+  recycledCount: number;
   scoreStatus: 'Critical' | 'Warning' | 'Good' | 'Excellent';
   scoreColor: string;
 }
 
 export const DEFAULT_OLD_PASSWORD_DAYS = 90;
+
+const COMMON_DICTIONARY_WORDS = [
+  'password',
+  '123456',
+  '12345678',
+  'admin',
+  'qwerty',
+  'welcome',
+  'letmein',
+  'secret',
+  'default',
+  'login',
+  'pass',
+  'master',
+];
 
 export function evaluateVaultHealth(
   items: VaultItem[],
@@ -58,6 +79,9 @@ export function evaluateVaultHealth(
         oldCount: 0,
         strongCount: 0,
         healthyCount: 0,
+        containsUsernameCount: 0,
+        dictionaryCount: 0,
+        recycledCount: 0,
         scoreStatus: 'Excellent',
         scoreColor: 'text-emerald-600',
       },
@@ -100,6 +124,9 @@ export function evaluateVaultHealth(
   let oldCount = 0;
   let strongCount = 0;
   let healthyCount = 0;
+  let containsUsernameCount = 0;
+  let dictionaryCount = 0;
+  let recycledCount = 0;
 
   // 2. Build detailed reports for each item
   const reports: HealthItemReport[] = loginItems.map((item) => {
@@ -118,7 +145,17 @@ export function evaluateVaultHealth(
     const ageInDays = Math.floor((now - updatedAtTime) / MS_PER_DAY);
     const isOld = ageInDays >= oldAgeDays;
 
-    const isHealthy = !isWeak && !isReused && !isOld && strength.score >= 3;
+    const pwdLower = pwd.toLowerCase();
+    const userLower = (item.username || '').trim().toLowerCase();
+    const containsUsername = userLower.length >= 3 && pwdLower.includes(userLower);
+
+    const isDictionary =
+      COMMON_DICTIONARY_WORDS.some((w) => pwdLower.includes(w)) ||
+      strength.feedback.some((f) => f.toLowerCase().includes('dictionary'));
+
+    const isRecycled = isReused;
+
+    const isHealthy = !isWeak && !isReused && !isOld && strength.score >= 3 && !containsUsername;
 
     if (strength.score === 0) veryWeakCount++;
     if (isWeak) weakCount++;
@@ -126,6 +163,9 @@ export function evaluateVaultHealth(
     if (isOld) oldCount++;
     if (strength.score >= 3) strongCount++;
     if (isHealthy) healthyCount++;
+    if (containsUsername) containsUsernameCount++;
+    if (isDictionary) dictionaryCount++;
+    if (isRecycled) recycledCount++;
 
     return {
       item,
@@ -138,15 +178,13 @@ export function evaluateVaultHealth(
       isOld,
       ageInDays,
       isHealthy,
+      containsUsername,
+      isDictionary,
+      isRecycled,
     };
   });
 
   // 3. Compute Overall Security Score (0 to 100)
-  // Deductions:
-  // - Very weak: -25 points each
-  // - Weak: -15 points each
-  // - Reused instances beyond the first in a cluster: -20 points
-  // - Old passwords: -5 points each
   let score = 100;
 
   for (const report of reports) {
@@ -160,6 +198,10 @@ export function evaluateVaultHealth(
 
     if (report.isOld) {
       score -= 5;
+    }
+
+    if (report.containsUsername) {
+      score -= 10;
     }
   }
 
@@ -194,6 +236,9 @@ export function evaluateVaultHealth(
       oldCount,
       strongCount,
       healthyCount,
+      containsUsernameCount,
+      dictionaryCount,
+      recycledCount,
       scoreStatus,
       scoreColor,
     },
