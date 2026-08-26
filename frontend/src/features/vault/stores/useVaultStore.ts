@@ -83,13 +83,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
   initUserKeypair: async (user, vaultKey) => {
     // If user already has an encrypted keypair stored on backend, decrypt it
     if (user.publicKey && user.encryptedPrivateKey) {
-      try {
-        const privateKey = await decryptPrivateKey(user.encryptedPrivateKey, vaultKey);
-        set({ userPrivateKey: privateKey });
-        return privateKey;
-      } catch (err) {
-        console.error('Failed to decrypt user private key:', err);
-      }
+      const privateKey = await decryptPrivateKey(user.encryptedPrivateKey, vaultKey);
+      set({ userPrivateKey: privateKey });
+      return privateKey;
     }
 
     // Otherwise generate fresh RSA-OAEP 2048-bit keypair once
@@ -112,7 +108,8 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
     try {
       await get().initUserKeypair(user, vaultKey);
     } catch (err) {
-      console.error('Error initializing user sharing keypair:', err);
+      console.error('Error initializing user sharing keypair on unlock:', err);
+      throw err;
     }
   },
 

@@ -17,7 +17,7 @@ export interface AuthState {
   error: string | null;
   checkAuth: () => Promise<void>;
   login: (credentials: { email: string; password: string }) => Promise<void>;
-  register: (data: { name: string; email: string; password: string }) => Promise<void>;
+  register: (data: { name: string; email: string; password: string; vaultSalt?: string }) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: User) => void;
   clearError: () => void;

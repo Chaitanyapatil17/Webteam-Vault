@@ -22,6 +22,7 @@ export async function registerUser(data: {
   name: string;
   email: string;
   password: string;
+  vaultSalt?: string;
 }): Promise<User> {
   const res = await apiClient.post<ApiResponse<AuthResponseData>>('/auth/register', data);
   if (!res.data.data?.user) {

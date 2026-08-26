@@ -82,6 +82,16 @@ export async function encryptPrivateKey(
   const iv = new Uint8Array(12);
   window.crypto.getRandomValues(iv);
 
+  if (process.env.NODE_ENV === 'development') {
+    console.debug('[Vault Crypto]', {
+      operation: 'encrypt-private-key',
+      algorithm: 'AES-GCM',
+      ivLength: iv.byteLength,
+      pkcs8Length: pkcs8.byteLength,
+      ivPresent: true,
+    });
+  }
+
   const ciphertext = await window.crypto.subtle.encrypt(
     {
       name: 'AES-GCM',
@@ -109,25 +119,44 @@ export async function decryptPrivateKey(
   const iv = base64ToBuffer(parts[1]);
   const ciphertext = base64ToBuffer(parts[2]);
 
-  const decryptedPkcs8 = await window.crypto.subtle.decrypt(
-    {
-      name: 'AES-GCM',
-      iv: new Uint8Array(iv),
-    },
-    vaultKey,
-    ciphertext
-  );
+  if (process.env.NODE_ENV === 'development') {
+    console.debug('[Vault Crypto]', {
+      operation: 'decrypt-private-key',
+      algorithm: 'AES-GCM',
+      ivLength: iv.byteLength,
+      ciphertextLength: ciphertext.byteLength,
+      ivPresent: iv.byteLength === 12,
+    });
+  }
 
-  return await window.crypto.subtle.importKey(
-    'pkcs8',
-    decryptedPkcs8,
-    {
-      name: 'RSA-OAEP',
-      hash: 'SHA-256',
-    },
-    false, // in-memory non-extractable
-    ['decrypt', 'unwrapKey']
-  );
+  try {
+    const decryptedPkcs8 = await window.crypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: new Uint8Array(iv),
+      },
+      vaultKey,
+      ciphertext
+    );
+
+    return await window.crypto.subtle.importKey(
+      'pkcs8',
+      decryptedPkcs8,
+      {
+        name: 'RSA-OAEP',
+        hash: 'SHA-256',
+      },
+      false, // in-memory non-extractable
+      ['decrypt', 'unwrapKey']
+    );
+  } catch (err) {
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[Vault Crypto] Private key decryption failed with OperationError:', err);
+    }
+    throw new Error(
+      'Unable to unlock your encryption keys. Please verify your master password or restore your encrypted key data.'
+    );
+  }
 }
 
 /**

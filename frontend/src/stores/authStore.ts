@@ -53,18 +53,20 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ isLoading: true, error: null });
 
       // Generate client-side random 128-bit salt
-      const vaultSalt = generateRandomSalt();
+      const clientSalt = data.vaultSalt || generateRandomSalt();
 
-      // Derive VaultKey in browser memory
-      const vaultKey = await deriveVaultKey(data.password, vaultSalt);
-      useVaultStore.getState().setVaultKey(vaultKey);
-
-      // Register with backend
+      // Register with backend, explicitly passing the vaultSalt
       const user = await registerUser({
         name: data.name,
         email: data.email,
         password: data.password,
+        vaultSalt: clientSalt,
       });
+
+      // Derive VaultKey in browser memory using the confirmed user's vaultSalt
+      const confirmedSalt = user.vaultSalt || clientSalt;
+      const vaultKey = await deriveVaultKey(data.password, confirmedSalt);
+      useVaultStore.getState().setVaultKey(vaultKey);
 
       // Initialize fresh RSA keypair for sharing
       try {
