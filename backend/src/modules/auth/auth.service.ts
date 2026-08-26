@@ -58,6 +58,14 @@ export async function registerUser(input: RegisterInput): Promise<{ user: SafeUs
   const passwordHash = await hashPassword(input.authHash);
   const vaultSalt = input.vaultSalt;
 
+  if (process.env.NODE_ENV !== 'production') {
+    const authHashFingerprint = input.authHash.slice(0, 6) + '...' + input.authHash.slice(-6);
+    console.log(`[AUTH-REGISTER-DIAGNOSTIC] Registering user: ${normalizedEmail}`);
+    console.log(`[AUTH-REGISTER-DIAGNOSTIC] vaultSalt length: ${vaultSalt.length}, authHash length: ${input.authHash.length}`);
+    console.log(`[AUTH-REGISTER-DIAGNOSTIC] authHash fingerprint: ${authHashFingerprint}`);
+    console.log(`[AUTH-REGISTER-DIAGNOSTIC] stored passwordHash prefix: ${passwordHash.slice(0, 7)}`);
+  }
+
   const newUser = await prisma.user.create({
     data: {
       name: input.name.trim(),
@@ -92,11 +100,23 @@ export async function authenticateUser(input: LoginInput): Promise<{ user: SafeU
   });
 
   if (!user) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[AUTH-LOGIN-DIAGNOSTIC] Login failed: User ${normalizedEmail} does not exist in database`);
+    }
     throw new AuthError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
   }
 
   // Verify the client-provided authHash against the stored bcrypt hash
   const isAuthValid = await verifyPassword(input.authHash, user.passwordHash);
+
+  if (process.env.NODE_ENV !== 'production') {
+    const authHashFingerprint = input.authHash.slice(0, 6) + '...' + input.authHash.slice(-6);
+    console.log(`[AUTH-LOGIN-DIAGNOSTIC] Authenticating user: ${normalizedEmail}`);
+    console.log(`[AUTH-LOGIN-DIAGNOSTIC] authHash length: ${input.authHash.length}, fingerprint: ${authHashFingerprint}`);
+    console.log(`[AUTH-LOGIN-DIAGNOSTIC] user.vaultSalt length: ${user.vaultSalt?.length}`);
+    console.log(`[AUTH-LOGIN-DIAGNOSTIC] user.passwordHash prefix: ${user.passwordHash.slice(0, 7)}`);
+    console.log(`[AUTH-LOGIN-DIAGNOSTIC] bcrypt.compare result: ${isAuthValid}`);
+  }
 
   if (!isAuthValid) {
     throw new AuthError('Invalid email or password', 401, 'INVALID_CREDENTIALS');

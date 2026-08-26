@@ -28,6 +28,10 @@ async function seed() {
     return authHash;
   }
 
+  const existing = await prisma.user.findUnique({
+    where: { email: seedEmail },
+  });
+
   const vaultSalt = existing?.vaultSalt || crypto.randomBytes(16).toString('hex');
   const authHash = deriveSeedAuthHash(seedPassword, vaultSalt);
   const passwordHash = await bcrypt.hash(authHash, 12);

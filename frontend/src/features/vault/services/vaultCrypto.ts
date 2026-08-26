@@ -200,9 +200,16 @@ export async function deriveMasterKeyAndAuthHash(
     256
   );
 
+  const authHash = bufferToHex(authBits);
+
+  if (import.meta.env.DEV) {
+    const fingerprint = authHash.slice(0, 6) + '...' + authHash.slice(-6);
+    console.log(`[VAULT-CRYPTO-DIAGNOSTIC] Derived AuthHash (length: ${authHash.length}, fingerprint: ${fingerprint}, salt length: ${salt.length})`);
+  }
+
   return {
     vaultKey,
-    authHash: bufferToHex(authBits),
+    authHash,
   };
 }
 
