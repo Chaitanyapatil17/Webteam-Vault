@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+export const preloginSchema = z.object({
+  email: z
+    .string({ required_error: 'Email is required' })
+    .trim()
+    .toLowerCase()
+    .email('Please enter a valid email address'),
+});
+
 export const registerSchema = z.object({
   name: z
     .string({ required_error: 'Name is required' })
@@ -11,14 +19,12 @@ export const registerSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Please enter a valid email address'),
-  password: z
-    .string({ required_error: 'Password is required' })
-    .min(8, 'Password must be at least 8 characters')
-    .max(128, 'Password cannot exceed 128 characters'),
+  authHash: z
+    .string({ required_error: 'authHash is required' })
+    .min(32, 'authHash must be at least 32 characters'),
   vaultSalt: z
-    .string()
-    .min(16, 'vaultSalt must be at least 16 characters')
-    .optional(),
+    .string({ required_error: 'vaultSalt is required' })
+    .min(16, 'vaultSalt must be at least 16 characters'),
 });
 
 export const loginSchema = z.object({
@@ -27,10 +33,11 @@ export const loginSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Please enter a valid email address'),
-  password: z
-    .string({ required_error: 'Password is required' })
-    .min(1, 'Password is required'),
+  authHash: z
+    .string({ required_error: 'authHash is required' })
+    .min(32, 'authHash must be at least 32 characters'),
 });
 
+export type PreloginInput = z.infer<typeof preloginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

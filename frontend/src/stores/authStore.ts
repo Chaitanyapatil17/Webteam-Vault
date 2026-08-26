@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { AuthState, User } from '../types';
-import { loginUser, registerUser, logoutUser, getCurrentUser } from '../services/authApi';
+import { preloginUser, loginUser, registerUser, logoutUser, getCurrentUser } from '../services/authApi';
 import { useVaultStore } from '../features/vault/stores/useVaultStore';
-import { deriveVaultKey, generateRandomSalt } from '../features/vault/services/vaultCrypto';
+import { deriveMasterKeyAndAuthHash, generateRandomSalt } from '../features/vault/services/vaultCrypto';
 import { queryClient } from '../lib/queryClient';
 
 export function purgeSessionState() {
@@ -42,20 +42,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 1. Purge any previous user session, caches, and vault memory
       purgeSessionState();
 
-      // 2. Perform login request
-      const user = await loginUser(credentials);
+      // 2. Obtain user's vaultSalt via zero-knowledge prelogin challenge (no password sent)
+      const { vaultSalt } = await preloginUser(credentials.email);
 
-      // 3. Derive VaultKey in browser memory directly using user's password and returned salt
-      if (user.vaultSalt) {
-        const vaultKey = await deriveVaultKey(credentials.password, user.vaultSalt);
-        useVaultStore.getState().setVaultKey(vaultKey);
+      // 3. Derive VaultKey (in volatile memory) and client-side AuthHash locally
+      const { vaultKey, authHash } = await deriveMasterKeyAndAuthHash(
+        credentials.password,
+        vaultSalt
+      );
 
-        // Initialize user sharing keypair in browser memory
-        try {
-          await useVaultStore.getState().initUserKeypair(user, vaultKey);
-        } catch (e) {
-          console.error('Failed to init user sharing keypair on login:', e);
-        }
+      // 4. Perform login request sending ONLY the authHash proof (zero plaintext password)
+      const user = await loginUser({
+        email: credentials.email,
+        authHash,
+      });
+
+      // 5. Set derived VaultKey in in-memory store
+      useVaultStore.getState().setVaultKey(vaultKey);
+
+      // 6. Initialize/decrypt user sharing RSA keypair in browser memory
+      try {
+        await useVaultStore.getState().initUserKeypair(user, vaultKey);
+      } catch (e) {
+        console.error('Failed to init user sharing keypair on login:', e);
       }
 
       set({ user, isAuthenticated: true, isLoading: false, error: null });
@@ -74,22 +83,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       purgeSessionState();
 
       // 2. Generate client-side random 128-bit salt
-      const clientSalt = data.vaultSalt || generateRandomSalt();
+      const vaultSalt = generateRandomSalt();
 
-      // 3. Register with backend, explicitly passing the vaultSalt
+      // 3. Derive VaultKey (in volatile memory) and client-side AuthHash locally
+      const { vaultKey, authHash } = await deriveMasterKeyAndAuthHash(
+        data.password,
+        vaultSalt
+      );
+
+      // 4. Register with backend sending ONLY authHash and vaultSalt (zero plaintext password)
       const user = await registerUser({
         name: data.name,
         email: data.email,
-        password: data.password,
-        vaultSalt: clientSalt,
+        authHash,
+        vaultSalt,
       });
 
-      // 4. Derive VaultKey in browser memory using the confirmed user's vaultSalt
-      const confirmedSalt = user.vaultSalt || clientSalt;
-      const vaultKey = await deriveVaultKey(data.password, confirmedSalt);
+      // 5. Set derived VaultKey in in-memory store
       useVaultStore.getState().setVaultKey(vaultKey);
 
-      // 5. Initialize fresh RSA keypair for sharing
+      // 6. Initialize fresh RSA keypair for sharing
       try {
         await useVaultStore.getState().initUserKeypair(user, vaultKey);
       } catch (e) {

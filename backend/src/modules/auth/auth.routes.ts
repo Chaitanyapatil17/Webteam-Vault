@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
+  handlePrelogin,
   handleRegister,
   handleLogin,
   handleLogout,
@@ -25,6 +26,7 @@ const authRateLimiter = rateLimit({
   },
 });
 
+router.post('/prelogin', authRateLimiter, handlePrelogin);
 router.post('/register', authRateLimiter, handleRegister);
 router.post('/login', authRateLimiter, handleLogin);
 router.post('/logout', handleLogout);

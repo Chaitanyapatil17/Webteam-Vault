@@ -21,12 +21,16 @@ async function seed() {
 
   console.log(`🌱 Seeding development user: ${seedEmail}`);
 
-  const existing = await prisma.user.findUnique({
-    where: { email: seedEmail },
-  });
+  function deriveSeedAuthHash(password: string, salt: string): string {
+    const saltBuf = /^[0-9a-fA-F]{32}$/.test(salt) ? Buffer.from(salt, 'hex') : Buffer.from(salt, 'utf-8');
+    const masterKey = crypto.pbkdf2Sync(password, saltBuf, 600000, 32, 'sha256');
+    const authHash = crypto.pbkdf2Sync(masterKey, Buffer.from(password, 'utf-8'), 1, 32, 'sha256').toString('hex');
+    return authHash;
+  }
 
-  const passwordHash = await bcrypt.hash(seedPassword, 12);
   const vaultSalt = existing?.vaultSalt || crypto.randomBytes(16).toString('hex');
+  const authHash = deriveSeedAuthHash(seedPassword, vaultSalt);
+  const passwordHash = await bcrypt.hash(authHash, 12);
 
   if (existing) {
     await prisma.user.update({

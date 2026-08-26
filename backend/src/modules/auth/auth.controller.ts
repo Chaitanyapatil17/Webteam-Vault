@@ -1,9 +1,19 @@
 import { Request, Response, NextFunction } from 'express';
-import { registerSchema, loginSchema } from './auth.validation.js';
-import { registerUser, authenticateUser } from './auth.service.js';
+import { preloginSchema, registerSchema, loginSchema } from './auth.validation.js';
+import { preloginUser, registerUser, authenticateUser } from './auth.service.js';
 import { AUTH_COOKIE_NAME, getAuthCookieOptions, getClearCookieOptions } from '../../config/cookie.js';
 import { sendSuccess, sendError } from '../../utils/response.js';
 import { recordAuditLog } from '../audit/audit.service.js';
+
+export async function handlePrelogin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const input = preloginSchema.parse(req.body);
+    const result = await preloginUser(input.email);
+    sendSuccess(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function handleRegister(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

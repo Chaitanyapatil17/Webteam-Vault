@@ -17,6 +17,11 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
+// Prelogin Response
+export interface PreloginResponse {
+  vaultSalt: string;
+}
+
 // User Profile
 export interface UserProfile {
   id: string;

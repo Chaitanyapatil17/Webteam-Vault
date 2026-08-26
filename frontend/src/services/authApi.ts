@@ -10,7 +10,21 @@ export interface MessageResponseData {
   message: string;
 }
 
-export async function loginUser(data: { email: string; password: string }): Promise<User> {
+export interface PreloginResponseData {
+  vaultSalt: string;
+}
+
+export async function preloginUser(email: string): Promise<PreloginResponseData> {
+  const res = await apiClient.post<ApiResponse<PreloginResponseData>>('/auth/prelogin', {
+    email: email.trim().toLowerCase(),
+  });
+  if (!res.data.data?.vaultSalt) {
+    throw new Error('Failed to retrieve authentication parameters');
+  }
+  return res.data.data;
+}
+
+export async function loginUser(data: { email: string; authHash: string }): Promise<User> {
   const res = await apiClient.post<ApiResponse<AuthResponseData>>('/auth/login', data);
   if (!res.data.data?.user) {
     throw new Error('Malformed response from server');
@@ -21,8 +35,8 @@ export async function loginUser(data: { email: string; password: string }): Prom
 export async function registerUser(data: {
   name: string;
   email: string;
-  password: string;
-  vaultSalt?: string;
+  authHash: string;
+  vaultSalt: string;
 }): Promise<User> {
   const res = await apiClient.post<ApiResponse<AuthResponseData>>('/auth/register', data);
   if (!res.data.data?.user) {
