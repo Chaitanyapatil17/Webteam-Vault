@@ -1,22 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   KeyRound,
-  Share2,
+  FolderClosed,
+  History,
+  Settings,
   Star,
+  Trash2,
+  Lock,
+  FileText,
+  CreditCard,
+  User as UserIcon,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Fingerprint,
   ShieldCheck,
   Wand2,
-  History,
-  FolderLock,
-  Settings,
+  Share2,
   Folder as FolderIcon,
-  X,
-  Plus,
-  Shield,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useVaultStore } from '../../features/vault/stores/useVaultStore';
+import { VaultItemType } from '../../types';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -25,12 +32,15 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const location = useLocation();
+  const [isSecondaryCollapsed, setIsSecondaryCollapsed] = useState(false);
+
   const {
     folders,
     activeFolderId,
     setActiveFolderId,
     isFavoriteOnly,
     setIsFavoriteOnly,
+    activeType,
     setActiveType,
     openFolderModal,
   } = useVaultStore();
@@ -39,85 +49,158 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     if (onClose) onClose();
   };
 
-  const isDashboardActive = location.pathname === '/vault' && location.search.includes('view=dashboard');
-  const isAllItemsActive =
-    location.pathname === '/vault' &&
-    !location.search.includes('view=dashboard') &&
-    activeFolderId === null &&
-    !isFavoriteOnly;
-  const isFavoritesActive =
-    location.pathname === '/vault' && isFavoriteOnly;
+  const isPasswordsActive =
+    location.pathname === '/vault' && !location.search.includes('view=dashboard');
+  const isDashboardActive =
+    location.pathname === '/vault' && location.search.includes('view=dashboard');
+  const isAuditActive = location.pathname.startsWith('/audit-logs');
+  const isSettingsActive = location.pathname.startsWith('/settings');
+
+  // Categories list
+  const categories: { label: string; type: VaultItemType; icon: React.ComponentType<{ className?: string }> }[] = [
+    { label: 'Logins', type: 'LOGIN', icon: Lock },
+    { label: 'Notes', type: 'SECURE_NOTE', icon: FileText },
+    { label: 'Cards', type: 'CARD', icon: CreditCard },
+    { label: 'Identities', type: 'IDENTITY', icon: UserIcon },
+  ];
 
   return (
     <>
       {/* Mobile Backdrop Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden"
           onClick={onClose}
         />
       )}
 
-      {/* Sidebar Aside */}
-      <aside
+      {/* Main Dual Sidebar Container */}
+      <div
         className={cn(
-          'w-64 border-r border-slate-200 bg-white flex flex-col h-full shrink-0 transition-transform duration-200 ease-in-out z-40',
-          // Desktop: static, in layout flow
+          'flex h-full shrink-0 select-none z-40 transition-transform duration-200 ease-in-out',
           'lg:static lg:translate-x-0',
-          // Mobile: fixed drawer overlay
           'fixed inset-y-0 left-0',
           isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         )}
       >
-        {/* Mobile Header bar in drawer */}
-        <div className="h-16 flex items-center justify-between px-6 border-b border-slate-200 lg:hidden">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-              <Shield className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-slate-900 text-base leading-tight tracking-tight">
-              Webteam Vault
-            </span>
-          </div>
+        {/* ========================================================================= */}
+        {/* 1. PRIMARY NAVIGATION RAIL (Narrow Dark Navy Rail) */}
+        {/* ========================================================================= */}
+        <aside className="w-16 bg-[#0b1736] text-slate-300 flex flex-col justify-between shrink-0 border-r border-[#070f24] py-2">
+          <nav className="flex flex-col items-center space-y-1">
+            {/* Dashboard Rail Item */}
+            <NavLink
+              to="/vault?view=dashboard"
+              onClick={() => {
+                setActiveFolderId(null);
+                setIsFavoriteOnly(false);
+                setActiveType('ALL');
+                handleNavClick();
+              }}
+              className={cn(
+                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                isDashboardActive
+                  ? 'bg-[#142858] text-white font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              )}
+              title="Dashboard"
+            >
+              <LayoutDashboard className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <span>Dashboard</span>
+            </NavLink>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+            {/* Passwords Rail Item */}
+            <NavLink
+              to="/vault"
+              onClick={() => {
+                setActiveFolderId(null);
+                setIsFavoriteOnly(false);
+                setActiveType('ALL');
+                handleNavClick();
+              }}
+              className={cn(
+                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                isPasswordsActive
+                  ? 'bg-[#142858] text-white font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              )}
+              title="Passwords & Vault"
+            >
+              <KeyRound className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <span>Passwords</span>
+            </NavLink>
 
-        {/* Navigation Sections */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-          {/* SECTION 1: MAIN */}
-          <div>
-            <div className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              Main
-            </div>
-            <nav className="space-y-1">
-              {/* Dashboard Overview */}
-              <NavLink
-                to="/vault?view=dashboard"
-                onClick={() => {
-                  setActiveFolderId(null);
-                  setIsFavoriteOnly(false);
-                  setActiveType('ALL');
-                  handleNavClick();
-                }}
-                className={cn(
-                  'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all text-left',
-                  isDashboardActive
-                    ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                )}
+            {/* Folder Rail Item */}
+            <button
+              type="button"
+              onClick={() => {
+                openFolderModal();
+                handleNavClick();
+              }}
+              className="w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all group"
+              title="Folders"
+            >
+              <FolderClosed className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <span>Folder</span>
+            </button>
+
+            {/* Audit Rail Item */}
+            <NavLink
+              to="/audit-logs"
+              onClick={handleNavClick}
+              className={cn(
+                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                isAuditActive
+                  ? 'bg-[#142858] text-white font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              )}
+              title="Audit Logs"
+            >
+              <History className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <span>Audit</span>
+            </NavLink>
+
+            {/* Settings Rail Item */}
+            <NavLink
+              to="/settings"
+              onClick={handleNavClick}
+              className={cn(
+                'w-14 py-2 px-1 rounded flex flex-col items-center justify-center text-[10px] font-medium transition-all group',
+                isSettingsActive
+                  ? 'bg-[#142858] text-white font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              )}
+              title="Settings"
+            >
+              <Settings className="w-4 h-4 mb-1 text-slate-300 group-hover:text-white" />
+              <span>Settings</span>
+            </NavLink>
+          </nav>
+        </aside>
+
+        {/* ========================================================================= */}
+        {/* 2. SECONDARY SIDEBAR (White Panel with Compact Navigation) */}
+        {/* ========================================================================= */}
+        {!isSecondaryCollapsed && (
+          <aside className="w-48 bg-white border-r border-slate-200 flex flex-col h-full overflow-y-auto text-xs text-slate-700 py-2.5 px-2 space-y-4">
+            {/* Top Collapse Toggle Button */}
+            <div className="flex items-center justify-between px-2 pb-1 border-b border-slate-100">
+              <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+                Vault
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsSecondaryCollapsed(true)}
+                className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors"
+                title="Collapse sidebar"
               >
-                <LayoutDashboard className="w-4 h-4 shrink-0 text-blue-600" />
-                <span>Dashboard</span>
-              </NavLink>
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-              {/* All Items */}
+            {/* Primary Passwords Links */}
+            <div className="space-y-0.5">
+              {/* All Passwords */}
               <NavLink
                 to="/vault"
                 onClick={() => {
@@ -127,216 +210,229 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   handleNavClick();
                 }}
                 className={cn(
-                  'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all text-left',
-                  isAllItemsActive
-                    ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                  isPasswordsActive && activeFolderId === null && !isFavoriteOnly && activeType === 'ALL'
+                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                    : 'text-slate-700 hover:bg-slate-50'
                 )}
               >
-                <KeyRound className="w-4 h-4 shrink-0 text-slate-500" />
-                <span>All Items</span>
+                <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                <span>All Passwords</span>
               </NavLink>
 
-              {/* Shared Items */}
-              <NavLink
-                to="/shared"
-                onClick={handleNavClick}
-                className={({ isActive }) =>
-                  cn(
-                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all text-left',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  )
-                }
+              {/* Passkeys */}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveFolderId(null);
+                  setIsFavoriteOnly(false);
+                  setActiveType('LOGIN');
+                  handleNavClick();
+                }}
+                className={cn(
+                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                  activeType === 'LOGIN' && activeFolderId === null && !isFavoriteOnly
+                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                    : 'text-slate-700 hover:bg-slate-50'
+                )}
               >
-                <Share2 className="w-4 h-4 shrink-0 text-indigo-500" />
-                <span>Shared Items</span>
-              </NavLink>
+                <Fingerprint className="w-3.5 h-3.5 text-slate-500" />
+                <span>Passkeys</span>
+              </button>
 
               {/* Favorites */}
-              <NavLink
-                to="/vault"
+              <button
+                type="button"
                 onClick={() => {
                   setActiveFolderId(null);
                   setIsFavoriteOnly(true);
                   handleNavClick();
                 }}
                 className={cn(
-                  'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all text-left',
-                  isFavoritesActive
-                    ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                  isFavoriteOnly
+                    ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                    : 'text-slate-700 hover:bg-slate-50'
                 )}
               >
-                <Star className="w-4 h-4 shrink-0 text-amber-500" />
+                <Star className="w-3.5 h-3.5 text-slate-500" />
                 <span>Favorites</span>
-              </NavLink>
-            </nav>
-          </div>
+              </button>
 
-          {/* SECTION 2: PASSWORDS & SECURITY */}
-          <div>
-            <div className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              Passwords & Security
-            </div>
-            <nav className="space-y-1">
-              <NavLink
-                to="/security"
-                onClick={handleNavClick}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  )
-                }
-              >
-                <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" />
-                <span>Password Health</span>
-              </NavLink>
-
-              <NavLink
-                to="/generator"
-                onClick={handleNavClick}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  )
-                }
-              >
-                <Wand2 className="w-4 h-4 shrink-0 text-purple-600" />
-                <span>Generator</span>
-              </NavLink>
-
-              <NavLink
-                to="/audit-logs"
-                onClick={handleNavClick}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  )
-                }
-              >
-                <History className="w-4 h-4 shrink-0 text-cyan-600" />
-                <span>Audit Logs</span>
-              </NavLink>
-            </nav>
-          </div>
-
-          {/* SECTION 3: ORGANIZATION (FOLDERS) */}
-          <div>
-            <div className="px-3 mb-2 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              <span>Organization</span>
+              {/* Trash */}
               <button
                 type="button"
                 onClick={() => {
-                  openFolderModal();
+                  setActiveFolderId(null);
+                  setIsFavoriteOnly(false);
                   handleNavClick();
                 }}
-                className="hover:text-blue-600 p-0.5 rounded transition-colors"
-                title="Manage Folders"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors text-left"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5 text-slate-400" />
+                <span>Trash</span>
               </button>
             </div>
 
+            {/* Category Section */}
             <div className="space-y-1">
-              {/* Manage Folders Trigger */}
-              <button
-                type="button"
-                onClick={() => {
-                  openFolderModal();
-                  handleNavClick();
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl transition-all text-left text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              >
-                <div className="flex items-center gap-3">
-                  <FolderLock className="w-4 h-4 shrink-0 text-amber-500" />
-                  <span>Folders</span>
-                </div>
-                <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">
-                  {folders.length}
-                </span>
-              </button>
+              <div className="px-2.5 text-[11px] font-bold text-slate-800">
+                Category
+              </div>
+              <div className="space-y-0.5">
+                {categories.map((cat) => {
+                  const Icon = cat.icon;
+                  const isSelected = activeType === cat.type && !isFavoriteOnly && activeFolderId === null;
+                  return (
+                    <button
+                      key={cat.type}
+                      type="button"
+                      onClick={() => {
+                        setActiveFolderId(null);
+                        setIsFavoriteOnly(false);
+                        setActiveType(isSelected ? 'ALL' : cat.type);
+                        handleNavClick();
+                      }}
+                      className={cn(
+                        'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                        isSelected
+                          ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      )}
+                    >
+                      <Icon className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-              {/* Dynamic Folder Items */}
-              {folders.map((folder) => {
-                const isActive = activeFolderId === folder.id;
-                return (
-                  <NavLink
-                    key={folder.id}
-                    to="/vault"
-                    onClick={() => {
-                      setIsFavoriteOnly(false);
-                      setActiveFolderId(isActive ? null : folder.id);
-                      handleNavClick();
-                    }}
-                    className={cn(
-                      'w-full flex items-center justify-between pl-6 pr-3 py-1.5 text-xs font-medium rounded-xl transition-all text-left',
+            {/* Folder Section */}
+            <div className="space-y-1">
+              <div className="px-2.5 flex items-center justify-between text-[11px] font-bold text-slate-800">
+                <span>Folder</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openFolderModal();
+                    handleNavClick();
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-blue-600 rounded transition-colors"
+                  title="Add Folder"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="space-y-0.5">
+                {folders.length === 0 ? (
+                  <span className="px-2.5 text-[11px] text-slate-400 block">No folders</span>
+                ) : (
+                  folders.map((folder) => {
+                    const isSelected = activeFolderId === folder.id;
+                    return (
+                      <button
+                        key={folder.id}
+                        type="button"
+                        onClick={() => {
+                          setIsFavoriteOnly(false);
+                          setActiveFolderId(isSelected ? null : folder.id);
+                          handleNavClick();
+                        }}
+                        className={cn(
+                          'w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                          isSelected
+                            ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50'
+                        )}
+                      >
+                        <div className="flex items-center gap-1.5 truncate">
+                          <FolderIcon className="w-3 h-3 text-blue-500 shrink-0" />
+                          <span className="truncate">{folder.name}</span>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {folder.itemCount}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Tools / Tags Section */}
+            <div className="space-y-1 pt-1 border-t border-slate-100">
+              <div className="px-2.5 text-[11px] font-bold text-slate-800">
+                Security & Tools
+              </div>
+              <div className="space-y-0.5">
+                <NavLink
+                  to="/security"
+                  onClick={handleNavClick}
+                  className={({ isActive }) =>
+                    cn(
+                      'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
                       isActive
-                        ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                    )}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <FolderIcon className="w-3.5 h-3.5 shrink-0 text-blue-500" />
-                      <span className="truncate">{folder.name}</span>
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {folder.itemCount}
-                    </span>
-                  </NavLink>
-                );
-              })}
-            </div>
-          </div>
+                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    )
+                  }
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Password Health</span>
+                </NavLink>
 
-          {/* SECTION 4: PREFERENCES */}
-          <div>
-            <div className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              Preferences
-            </div>
-            <nav className="space-y-1">
-              <NavLink
-                to="/settings"
-                onClick={handleNavClick}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-xl transition-all',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  )
-                }
-              >
-                <Settings className="w-4 h-4 shrink-0 text-slate-500" />
-                <span>Settings</span>
-              </NavLink>
-            </nav>
-          </div>
-        </div>
+                <NavLink
+                  to="/generator"
+                  onClick={handleNavClick}
+                  className={({ isActive }) =>
+                    cn(
+                      'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                      isActive
+                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    )
+                  }
+                >
+                  <Wand2 className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Generator</span>
+                </NavLink>
 
-        {/* Bottom Security Guarantee Card */}
-        <div className="p-3 border-t border-slate-200 bg-slate-50/70">
-          <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-900">
-              <Shield className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span>AES-256-GCM Vault</span>
+                <NavLink
+                  to="/shared"
+                  onClick={handleNavClick}
+                  className={({ isActive }) =>
+                    cn(
+                      'w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-xs font-medium transition-colors text-left',
+                      isActive
+                        ? 'bg-[#e8f0fe] text-[#1a4fd4] font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    )
+                  }
+                >
+                  <Share2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Shared Items</span>
+                </NavLink>
+              </div>
             </div>
-            <p className="text-[10px] text-slate-500 leading-tight">
-              Client-side end-to-end encrypted.
-            </p>
+          </aside>
+        )}
+
+        {/* If secondary sidebar is collapsed, show expand button */}
+        {isSecondaryCollapsed && (
+          <div className="w-6 bg-slate-50 border-r border-slate-200 flex items-start justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setIsSecondaryCollapsed(false)}
+              className="p-1 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-200/60 transition-colors"
+              title="Expand sidebar"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
-        </div>
-      </aside>
+        )}
+      </div>
     </>
   );
 };

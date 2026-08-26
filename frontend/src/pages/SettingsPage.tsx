@@ -51,7 +51,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-5xl w-full select-none">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2">

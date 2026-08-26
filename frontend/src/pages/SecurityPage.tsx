@@ -37,7 +37,7 @@ export const SecurityPage: React.FC = () => {
   }, [reports, activeFilter]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-6xl w-full select-none">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

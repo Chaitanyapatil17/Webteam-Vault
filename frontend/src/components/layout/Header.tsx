@@ -12,11 +12,14 @@ import {
   Menu,
   ShieldCheck,
   ChevronDown,
+  KeyRound,
+  FileText,
+  CreditCard,
+  User as UserIcon,
 } from 'lucide-react';
-import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
 import { useAuthStore } from '../../stores/authStore';
 import { useVaultStore } from '../../features/vault/stores/useVaultStore';
+import { VaultItemType } from '../../types';
 
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
@@ -27,6 +30,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
   const {
     searchQuery,
     setSearchQuery,
+    activeType,
+    setActiveType,
     isUnlocked,
     openUnlockModal,
     openItemModal,
@@ -36,14 +41,19 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  const typeDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(e.target as Node)) {
+        setIsTypeDropdownOpen(false);
+      }
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setIsUserMenuOpen(false);
       }
@@ -82,113 +92,158 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
     ? user.email.charAt(0).toUpperCase()
     : 'U';
 
+  const typeLabelMap: Record<VaultItemType | 'ALL', { label: string; icon: React.ComponentType<{ className?: string }> }> = {
+    ALL: { label: 'Passwords', icon: KeyRound },
+    LOGIN: { label: 'Logins', icon: Lock },
+    SECURE_NOTE: { label: 'Secure Notes', icon: FileText },
+    CARD: { label: 'Cards', icon: CreditCard },
+    IDENTITY: { label: 'Identities', icon: UserIcon },
+  };
+
+  const ActiveTypeIcon = typeLabelMap[activeType]?.icon || KeyRound;
+
   return (
-    <header className="h-16 border-b border-slate-200 bg-white px-4 sm:px-6 flex items-center justify-between shrink-0 gap-3 z-30 sticky top-0">
+    <header className="h-11 bg-[#1a4fd4] text-white px-3 sm:px-4 flex items-center justify-between shrink-0 gap-2 z-30 sticky top-0 border-b border-[#143ea8] select-none">
       {/* LEFT: Branding & Mobile Toggle */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         {onToggleMobileMenu && (
           <button
             type="button"
             onClick={onToggleMobileMenu}
-            className="p-2 text-slate-500 hover:text-slate-800 lg:hidden rounded-lg hover:bg-slate-100 transition-colors"
+            className="p-1 text-blue-100 hover:text-white lg:hidden rounded hover:bg-blue-700/50 transition-colors"
             title="Toggle Menu"
             aria-label="Toggle navigation menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </button>
         )}
 
-        <Link to="/vault" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-            <Shield className="w-4 h-4" />
+        <Link to="/vault" className="flex items-center gap-2 group">
+          <div className="w-6 h-6 rounded bg-white/20 flex items-center justify-center text-white shadow-xs group-hover:bg-white/30 transition-colors">
+            <Shield className="w-3.5 h-3.5" />
           </div>
-          <div className="hidden sm:flex flex-col">
-            <span className="font-bold text-slate-900 text-sm leading-tight tracking-tight">
-              Webteam Vault
-            </span>
-            <span className="text-[9px] uppercase font-bold text-blue-600 tracking-wider">
-              Zero-Knowledge
-            </span>
-          </div>
+          <span className="font-bold text-white text-sm tracking-tight">
+            Webteam Vault
+          </span>
         </Link>
       </div>
 
-      {/* CENTER: Global Vault Search Field */}
-      <div className="flex-1 max-w-md mx-2 sm:mx-6">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      {/* CENTER / MAIN: Type Selector + Search Field */}
+      <div className="flex items-center gap-2 max-w-lg flex-1 justify-center mx-2 sm:mx-4">
+        {/* Vault Type Selector */}
+        <div className="relative" ref={typeDropdownRef}>
+          <button
+            type="button"
+            onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
+            className="h-7 px-2.5 bg-[#143ea8]/80 hover:bg-[#123696] text-white text-xs font-medium rounded flex items-center gap-1.5 border border-blue-400/30 transition-colors"
+          >
+            <ActiveTypeIcon className="w-3.5 h-3.5 text-blue-200" />
+            <span>{typeLabelMap[activeType]?.label || 'Passwords'}</span>
+            <ChevronDown className="w-3 h-3 text-blue-200" />
+          </button>
+
+          {isTypeDropdownOpen && (
+            <div className="absolute left-0 mt-1 w-44 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-slate-800 text-xs z-50 animate-in fade-in zoom-in-95 duration-100">
+              {(Object.keys(typeLabelMap) as (VaultItemType | 'ALL')[]).map((typeKey) => {
+                const item = typeLabelMap[typeKey];
+                const Icon = item.icon;
+                const isSelected = activeType === typeKey;
+                return (
+                  <button
+                    key={typeKey}
+                    type="button"
+                    onClick={() => {
+                      setActiveType(typeKey);
+                      setIsTypeDropdownOpen(false);
+                      if (location.pathname !== '/vault') navigate('/vault');
+                    }}
+                    className={`w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-blue-50 transition-colors ${
+                      isSelected ? 'bg-blue-50 font-bold text-blue-700' : 'text-slate-700'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Global Vault Search Field */}
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-200 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search your vault..."
+            placeholder="Search"
             value={searchQuery}
             onChange={handleSearchChange}
-            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-800 placeholder:text-slate-400 shadow-inner"
+            className="w-full h-7 pl-8 pr-3 bg-[#143ea8]/70 hover:bg-[#123696]/90 focus:bg-[#0f2d7a] text-xs text-white placeholder:text-blue-200/70 rounded border border-blue-400/20 focus:border-blue-300 focus:outline-none transition-all shadow-inner"
           />
         </div>
       </div>
 
-      {/* RIGHT: Quick Actions & Profile */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Vault Unlock Status Pill */}
+      {/* RIGHT: Quick Add (+) • Notifications • User Avatar */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* In-Memory Lock/Unlock indicator */}
         {isUnlocked ? (
           <button
             type="button"
             onClick={lockVault}
-            title="Vault is unlocked in memory. Click to lock."
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold hover:bg-emerald-100 transition-colors"
+            title="Vault is unlocked in volatile RAM. Click to lock."
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-[11px] font-medium rounded border border-emerald-400/30 transition-colors"
           >
-            <Unlock className="w-3.5 h-3.5" />
+            <Unlock className="w-3 h-3 text-emerald-300" />
             <span>Unlocked</span>
           </button>
         ) : (
           <button
             type="button"
             onClick={openUnlockModal}
-            title="Vault is locked. Click to unlock with master password."
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-semibold hover:bg-amber-100 transition-colors"
+            title="Vault is locked. Click to unlock."
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 text-[11px] font-medium rounded border border-amber-400/30 transition-colors"
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3 h-3 text-amber-300" />
             <span>Locked</span>
           </button>
         )}
 
         {/* Quick Add (+) Button */}
-        <Button
-          size="sm"
+        <button
+          type="button"
           onClick={handleNewItemClick}
-          className="gap-1.5 shadow-sm text-xs bg-blue-600 hover:bg-blue-700 font-semibold h-9 px-3 sm:px-3.5"
+          className="w-6 h-6 sm:w-7 sm:h-7 bg-white hover:bg-blue-50 text-[#1a4fd4] rounded flex items-center justify-center transition-colors shadow-sm"
+          title="Add New Password / Credential"
+          aria-label="Add new item"
         >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">New Item</span>
-        </Button>
+          <Plus className="w-4 h-4 font-bold" />
+        </button>
 
-        {/* Notifications Icon Button */}
+        {/* Notifications Icon */}
         <div className="relative" ref={notifRef}>
           <button
             type="button"
             onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors relative"
-            title="Security Notifications"
+            className="p-1.5 text-blue-100 hover:text-white hover:bg-blue-700/50 rounded transition-colors relative"
+            title="Notifications"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white" />
+            <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-emerald-400 rounded-full" />
           </button>
 
           {isNotificationsOpen && (
-            <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 space-y-3 z-50 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <span className="text-xs font-bold text-slate-900">Security Notifications</span>
-                <Badge variant="secondary" className="text-[10px] text-emerald-700 bg-emerald-50 py-0">
+            <div className="absolute right-0 mt-1 w-64 bg-white text-slate-800 rounded-lg shadow-2xl border border-slate-200 p-3 space-y-2 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 font-semibold">
+                <span>Notifications</span>
+                <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">
                   All Secure
-                </Badge>
+                </span>
               </div>
-              <div className="space-y-2 text-xs text-slate-600">
-                <div className="flex items-start gap-2 p-2 bg-slate-50 rounded-xl">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-slate-900">Zero-Knowledge Guard</p>
-                    <p className="text-[11px] text-slate-500">Vault cryptographic envelope is active and secure.</p>
-                  </div>
+              <div className="flex items-start gap-2 p-2 bg-slate-50 rounded">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-slate-900 text-[11px]">Zero-Knowledge Active</p>
+                  <p className="text-[10px] text-slate-500">AES-256-GCM cipher envelope is active and protected.</p>
                 </div>
               </div>
             </div>
@@ -200,42 +255,39 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
           <button
             type="button"
             onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-            className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none"
+            className="flex items-center gap-1 p-0.5 rounded hover:bg-blue-700/50 transition-colors focus:outline-none"
+            title="User Profile"
           >
-            <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-200">
+            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-900/40 text-white font-bold text-xs flex items-center justify-center border border-white/30">
               {userInitial}
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
           </button>
 
           {isUserMenuOpen && (
-            <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 text-xs">
-              {/* User Details */}
-              <div className="p-3 bg-slate-50 rounded-xl space-y-0.5 border border-slate-100">
-                <p className="font-bold text-slate-900 text-sm truncate">{user?.name || 'User'}</p>
-                <p className="text-slate-500 text-[11px] truncate font-mono">{user?.email}</p>
+            <div className="absolute right-0 mt-1 w-56 bg-white rounded-lg shadow-2xl border border-slate-200 p-1.5 z-50 text-xs text-slate-800 space-y-1 animate-in fade-in zoom-in-95 duration-100">
+              <div className="p-2.5 bg-slate-50 rounded border border-slate-100 space-y-0.5">
+                <p className="font-bold text-slate-900 truncate">{user?.name || 'User'}</p>
+                <p className="text-slate-500 text-[10px] truncate font-mono">{user?.email}</p>
               </div>
 
-              {/* Menu Links */}
               <Link
                 to="/settings"
                 onClick={() => setIsUserMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors font-medium"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 hover:bg-slate-50 rounded transition-colors"
               >
-                <SettingsIcon className="w-4 h-4 text-slate-400" />
-                <span>Account & Preferences</span>
+                <SettingsIcon className="w-3.5 h-3.5 text-slate-400" />
+                <span>Settings</span>
               </Link>
 
               <Link
                 to="/security"
                 onClick={() => setIsUserMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors font-medium"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 hover:bg-slate-50 rounded transition-colors"
               >
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
                 <span>Password Health</span>
               </Link>
 
-              {/* Lock Vault */}
               {isUnlocked && (
                 <button
                   type="button"
@@ -243,21 +295,20 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
                     setIsUserMenuOpen(false);
                     lockVault();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-amber-700 hover:bg-amber-50 rounded-lg transition-colors font-medium text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-amber-700 hover:bg-amber-50 rounded transition-colors text-left"
                 >
-                  <Lock className="w-4 h-4 text-amber-600" />
-                  <span>Lock Vault (Purge RAM)</span>
+                  <Lock className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Lock Vault</span>
                 </button>
               )}
 
-              {/* Logout */}
               <div className="pt-1 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors font-semibold text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-red-600 hover:bg-red-50 rounded transition-colors font-semibold text-left"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <LogOut className="w-3.5 h-3.5 text-red-500" />
                   <span>Sign Out</span>
                 </button>
               </div>

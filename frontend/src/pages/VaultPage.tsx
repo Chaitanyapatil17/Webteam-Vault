@@ -10,8 +10,6 @@ import {
   ArrowRight,
   Folder as FolderIcon,
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
 import { VaultHeader, SortOption } from '../features/vault/components/VaultHeader';
 import { VaultItemList } from '../features/vault/components/VaultItemList';
 import { VaultItemModal } from '../features/vault/components/VaultItemModal';
@@ -41,6 +39,7 @@ export const VaultPage: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [sortBy, setSortBy] = useState<SortOption>('UPDATED_DESC');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Server-side search and filters query
   const queryParams = useMemo(() => {
@@ -75,73 +74,78 @@ export const VaultPage: React.FC = () => {
   const loginCount = useMemo(() => rawItems.filter((i) => i.type === 'LOGIN').length, [rawItems]);
   const favoriteCount = useMemo(() => rawItems.filter((i) => i.favorite).length, [rawItems]);
 
+  const handleSelectToggle = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAllToggle = () => {
+    if (selectedIds.length === items.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(items.map((i) => i.id));
+    }
+  };
+
   // Top Dashboard Summary Cards
   const stats = [
     {
       title: 'Total Items',
       count: totalCount.toString(),
       icon: KeyRound,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      change: 'Encrypted in vault',
+      change: 'Stored in vault',
     },
     {
       title: 'Passwords',
       count: loginCount.toString(),
       icon: Lock,
-      color: 'text-indigo-600',
-      bgColor: 'bg-indigo-50',
-      change: 'Login credentials',
+      change: 'Active credentials',
     },
     {
       title: 'Favorites',
       count: favoriteCount.toString(),
       icon: Star,
-      color: 'text-amber-600',
-      bgColor: 'bg-amber-50',
-      change: 'Quick access items',
+      change: 'Starred items',
     },
     {
       title: 'Security Score',
       count: isUnlocked ? `${healthSummary.overallScore}%` : 'Locked',
       icon: ShieldCheck,
-      color: 'text-emerald-600',
-      bgColor: 'bg-emerald-50',
       change: isUnlocked ? `${healthSummary.scoreStatus} health` : 'Unlock to view',
     },
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="h-full flex flex-col bg-white select-none">
       {/* ========================================================================= */}
       {/* 1. DASHBOARD VIEW (When ?view=dashboard) */}
       {/* ========================================================================= */}
       {isDashboardView ? (
-        <div className="space-y-6">
+        <div className="p-4 sm:p-6 space-y-5 max-w-6xl mx-auto w-full">
           {/* Dashboard Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                Dashboard
+              <h1 className="text-base font-bold text-slate-800">
+                Dashboard Overview
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Overview of your vault security, categorized credentials, and quick actions.
+              <p className="text-xs text-slate-500">
+                Vault security metrics, categorized credentials, and quick access.
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+              <button
+                type="button"
                 onClick={openFolderModal}
-                className="gap-1.5 text-xs font-semibold"
+                className="h-7 px-2.5 bg-white hover:bg-slate-50 border border-slate-300 rounded text-xs font-medium text-slate-700 inline-flex items-center gap-1.5"
               >
-                <FolderLock className="w-4 h-4 text-amber-500" />
-                <span>Manage Folders</span>
-              </Button>
+                <FolderLock className="w-3.5 h-3.5 text-amber-500" />
+                <span>Folders</span>
+              </button>
 
-              <Button
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   if (!isUnlocked) {
                     openUnlockModal();
@@ -149,79 +153,78 @@ export const VaultPage: React.FC = () => {
                     openItemModal(null, 'create');
                   }
                 }}
-                className="gap-1.5 shadow-sm bg-blue-600 hover:bg-blue-700 text-xs font-semibold px-3.5"
+                className="h-7 px-3 bg-[#1a4fd4] hover:bg-blue-700 text-white rounded text-xs font-semibold inline-flex items-center gap-1 shadow-xs"
               >
-                <Plus className="w-4 h-4" />
-                <span>New Credential</span>
-              </Button>
+                <Plus className="w-3.5 h-3.5 font-bold" />
+                <span>New Item</span>
+              </button>
             </div>
           </div>
 
           {/* Metric Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {stats.map((stat) => {
               const Icon = stat.icon;
               return (
-                <Card key={stat.title} className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                    <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {stat.title}
-                    </CardTitle>
-                    <div className={`p-2 rounded-xl ${stat.bgColor} ${stat.color}`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-extrabold text-slate-900">{stat.count}</div>
-                    <p className="text-xs text-slate-500 mt-1">{stat.change}</p>
-                  </CardContent>
-                </Card>
+                <div
+                  key={stat.title}
+                  className="p-3.5 bg-slate-50/70 border border-slate-200 rounded-lg space-y-1"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>{stat.title}</span>
+                    <Icon className="w-4 h-4 text-slate-400" />
+                  </div>
+                  <div className="text-xl font-bold text-slate-900">{stat.count}</div>
+                  <p className="text-[11px] text-slate-400">{stat.change}</p>
+                </div>
               );
             })}
           </div>
 
-          {/* 2-Column Dashboard Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Quick Access & Recent Items */}
-            <div className="lg:col-span-8 space-y-4">
+          {/* 2-Column Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+            {/* Recent Items List */}
+            <div className="lg:col-span-8 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Recent Credentials ({items.slice(0, 5).length})
-                </h3>
+                <span className="text-xs font-bold text-slate-800">
+                  Recent Credentials
+                </span>
                 <Link
                   to="/vault"
-                  className="text-xs text-blue-600 hover:underline font-semibold flex items-center gap-1"
+                  className="text-xs text-[#1a4fd4] hover:underline font-medium flex items-center gap-1"
                 >
-                  <span>View All Items</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>View all</span>
+                  <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
 
-              <VaultItemList
-                items={items.slice(0, 5)}
-                isLoading={isLoadingItems}
-                onRefresh={() => refetchItems()}
-                viewMode="list"
-              />
+              <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <VaultItemList
+                  items={items.slice(0, 6)}
+                  isLoading={isLoadingItems}
+                  onRefresh={() => refetchItems()}
+                  viewMode="list"
+                />
+              </div>
             </div>
 
-            {/* Side Organization & Security Widgets */}
-            <div className="lg:col-span-4 space-y-6">
-              {/* Folders Summary Widget */}
-              <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-xs font-bold text-slate-900">Folders</span>
+            {/* Folder & Security Summary */}
+            <div className="lg:col-span-4 space-y-4">
+              {/* Folder Summary */}
+              <div className="p-3.5 bg-slate-50/70 border border-slate-200 rounded-lg space-y-2">
+                <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
+                  <span className="text-xs font-bold text-slate-800">Folders</span>
                   <button
                     type="button"
                     onClick={openFolderModal}
-                    className="text-xs text-blue-600 hover:underline font-semibold"
+                    className="text-xs text-[#1a4fd4] hover:underline font-medium"
                   >
                     Manage
                   </button>
                 </div>
 
                 {folders.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-2">No folders created yet.</p>
+                  <p className="text-xs text-slate-400 py-1">No folders created yet.</p>
                 ) : (
                   <div className="space-y-1">
                     {folders.map((f) => (
@@ -232,13 +235,13 @@ export const VaultPage: React.FC = () => {
                           setIsFavoriteOnly(false);
                           setActiveFolderId(f.id);
                         }}
-                        className="w-full flex items-center justify-between p-2 rounded-xl text-xs text-slate-700 hover:bg-slate-50 transition-colors text-left"
+                        className="w-full flex items-center justify-between py-1 px-1.5 rounded text-xs text-slate-700 hover:bg-slate-200/50 text-left transition-colors"
                       >
-                        <div className="flex items-center gap-2 truncate">
-                          <FolderIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                          <span className="truncate font-medium">{f.name}</span>
+                        <div className="flex items-center gap-1.5 truncate">
+                          <FolderIcon className="w-3 h-3 text-blue-500 shrink-0" />
+                          <span className="truncate">{f.name}</span>
                         </div>
-                        <span className="text-[11px] font-mono text-slate-400">
+                        <span className="text-[10px] text-slate-400 font-mono">
                           {f.itemCount}
                         </span>
                       </button>
@@ -247,22 +250,25 @@ export const VaultPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Security Health Shortcut Widget */}
-              <div className="p-5 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 rounded-2xl border border-blue-200/70 space-y-3">
-                <div className="flex items-center gap-2 text-blue-800 font-bold text-xs">
-                  <ShieldCheck className="w-4 h-4 text-blue-600" />
+              {/* Password Health Card */}
+              <div className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-lg space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#1a4fd4]">
+                  <ShieldCheck className="w-4 h-4 text-[#1a4fd4]" />
                   <span>Password Health Status</span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {isUnlocked
-                    ? `Your current vault health score is ${healthSummary.overallScore}%. Evaluate weak and duplicate passwords.`
-                    : 'Unlock your vault to perform client-side password entropy and health audits.'}
+                    ? `Vault health score is ${healthSummary.overallScore}%. Evaluate weak and reused passwords.`
+                    : 'Unlock your vault to perform zero-knowledge password health analysis.'}
                 </p>
                 <Link to="/security">
-                  <Button size="sm" className="w-full gap-1.5 bg-blue-600 hover:bg-blue-700 text-xs font-semibold mt-1">
-                    <span>Open Health Dashboard</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Button>
+                  <button
+                    type="button"
+                    className="h-7 px-3 bg-[#1a4fd4] hover:bg-blue-700 text-white rounded text-xs font-medium w-full flex items-center justify-center gap-1 transition-colors mt-1"
+                  >
+                    <span>Open Health Report</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
                 </Link>
               </div>
             </div>
@@ -270,48 +276,34 @@ export const VaultPage: React.FC = () => {
         </div>
       ) : (
         /* ========================================================================= */
-        /* 2. ALL ITEMS / FOLDERS / FAVORITES LIST VIEW */
+        /* 2. ALL PASSWORDS / ALL ITEMS DENSE LIST VIEW */
         /* ========================================================================= */
-        <div className="space-y-6">
-          {/* Summary Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {stats.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <Card key={stat.title} className="border-slate-200 shadow-sm">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                    <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {stat.title}
-                    </CardTitle>
-                    <div className={`p-2 rounded-xl ${stat.bgColor} ${stat.color}`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-extrabold text-slate-900">{stat.count}</div>
-                    <p className="text-xs text-slate-500 mt-1">{stat.change}</p>
-                  </CardContent>
-                </Card>
-              );
-            })}
+        <div className="flex-1 flex flex-col min-h-0">
+          {/* Compact Toolbar Header */}
+          <div className="px-3 pt-3 bg-white">
+            <VaultHeader
+              itemCount={totalCount}
+              viewMode={viewMode}
+              onToggleViewMode={setViewMode}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              onSelectAllToggle={handleSelectAllToggle}
+              isAllSelected={selectedIds.length > 0 && selectedIds.length === items.length}
+              selectedCount={selectedIds.length}
+            />
           </div>
 
-          {/* Vault Action Header & Filter Controls */}
-          <VaultHeader
-            itemCount={totalCount}
-            viewMode={viewMode}
-            onToggleViewMode={setViewMode}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-          />
-
-          {/* Items Display (List or Grid) */}
-          <VaultItemList
-            items={items}
-            isLoading={isLoadingItems}
-            onRefresh={() => refetchItems()}
-            viewMode={viewMode}
-          />
+          {/* Scrollable Item Rows */}
+          <div className="flex-1 overflow-y-auto">
+            <VaultItemList
+              items={items}
+              isLoading={isLoadingItems}
+              onRefresh={() => refetchItems()}
+              viewMode={viewMode}
+              selectedIds={selectedIds}
+              onSelectToggle={handleSelectToggle}
+            />
+          </div>
         </div>
       )}
 

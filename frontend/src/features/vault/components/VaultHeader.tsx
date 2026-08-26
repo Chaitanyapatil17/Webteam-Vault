@@ -1,21 +1,19 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  Search,
   Plus,
-  FolderPlus,
-  Star,
-  KeyRound,
-  Lock,
-  FileText,
-  CreditCard,
-  User as UserIcon,
+  Download,
+  Search,
+  Filter,
+  ChevronDown,
+  ArrowUpDown,
   LayoutList,
   LayoutGrid,
-  ArrowUpDown,
-  Download,
+  ChevronLeft,
+  ChevronRight,
+  FolderPlus,
+  Trash2,
+  Share2,
 } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
-import { VaultItemType } from '../../../types';
 import { useVaultStore } from '../stores/useVaultStore';
 
 export type SortOption = 'UPDATED_DESC' | 'TITLE_ASC' | 'TITLE_DESC' | 'CREATED_DESC';
@@ -27,6 +25,9 @@ interface VaultHeaderProps {
   sortBy: SortOption;
   onSortChange: (sort: SortOption) => void;
   onImportClick?: () => void;
+  selectedCount?: number;
+  onSelectAllToggle?: () => void;
+  isAllSelected?: boolean;
 }
 
 export const VaultHeader: React.FC<VaultHeaderProps> = ({
@@ -36,14 +37,13 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
   sortBy,
   onSortChange,
   onImportClick,
+  onSelectAllToggle,
+  isAllSelected = false,
 }) => {
   const {
     searchQuery,
     setSearchQuery,
-    activeType,
-    setActiveType,
     isFavoriteOnly,
-    setIsFavoriteOnly,
     activeFolderId,
     folders,
     isUnlocked,
@@ -52,60 +52,60 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
     openUnlockModal,
   } = useVaultStore();
 
-  const typeOptions: { label: string; value: VaultItemType | 'ALL'; icon: React.ComponentType<{ className?: string }> }[] = [
-    { label: 'All Items', value: 'ALL', icon: KeyRound },
-    { label: 'Logins', value: 'LOGIN', icon: Lock },
-    { label: 'Notes', value: 'SECURE_NOTE', icon: FileText },
-    { label: 'Cards', value: 'CARD', icon: CreditCard },
-    { label: 'Identities', value: 'IDENTITY', icon: UserIcon },
-  ];
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isSortOpen, setIsSortOpen] = useState(false);
+  const [pageSize, setPageSize] = useState(50);
+
+  const moreRef = useRef<HTMLDivElement>(null);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setIsMoreOpen(false);
+      }
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setIsSortOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const currentFolder = folders.find((f) => f.id === activeFolderId);
   const pageTitle = isFavoriteOnly
     ? 'Favorites'
     : currentFolder
     ? currentFolder.name
-    : 'All Items';
+    : 'All Passwords';
 
   return (
-    <div className="space-y-4">
-      {/* Top Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            {pageTitle}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {itemCount} {itemCount === 1 ? 'credential' : 'credentials'} stored with zero-knowledge AES-256-GCM
-          </p>
-        </div>
+    <div className="space-y-2 select-none border-b border-slate-200 pb-2">
+      {/* Title */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-base font-bold text-slate-800 tracking-tight">
+          {pageTitle}
+        </h1>
+      </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
-          {onImportClick && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onImportClick}
-              className="gap-1.5 text-xs font-semibold text-slate-700 h-9"
-            >
-              <Download className="w-4 h-4 text-slate-500" />
-              <span className="hidden sm:inline">Import</span>
-            </Button>
-          )}
+      {/* Compact Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        {/* Left Actions: Checkbox, Add, Import, More, Search, Filter */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Select All Checkbox */}
+          <label className="flex items-center justify-center p-1 rounded hover:bg-slate-100 cursor-pointer mr-1">
+            <input
+              type="checkbox"
+              checked={isAllSelected}
+              onChange={onSelectAllToggle}
+              className="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer"
+            />
+          </label>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={openFolderModal}
-            className="gap-1.5 text-xs font-semibold text-slate-700 h-9"
-          >
-            <FolderPlus className="w-4 h-4 text-amber-500" />
-            <span className="hidden sm:inline">Folders</span>
-          </Button>
-
-          <Button
-            size="sm"
+          {/* Add Button */}
+          <button
+            type="button"
             onClick={() => {
               if (!isUnlocked) {
                 openUnlockModal();
@@ -113,112 +113,238 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
                 openItemModal(null, 'create');
               }
             }}
-            className="gap-1.5 shadow-sm bg-blue-600 hover:bg-blue-700 text-xs font-semibold h-9 px-3.5"
+            className="h-7 px-3 bg-[#1a4fd4] hover:bg-blue-700 text-white font-semibold rounded flex items-center gap-1 shadow-xs transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Item</span>
-          </Button>
-        </div>
-      </div>
+            <Plus className="w-3.5 h-3.5 font-bold" />
+            <span>Add</span>
+          </button>
 
-      {/* Filter and Control Bar */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm">
-        {/* Search Input */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by title, username, website..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
-          />
-        </div>
-
-        {/* Type Tabs & View Switcher */}
-        <div className="flex items-center justify-between lg:justify-end gap-2 overflow-x-auto">
-          {/* Type Filter Buttons */}
-          <div className="flex items-center gap-1">
-            {typeOptions.map((opt) => {
-              const Icon = opt.icon;
-              const isSelected = activeType === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setActiveType(opt.value)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
-                    isSelected
-                      ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-
-            {/* Favorites filter toggle */}
+          {/* Import Button */}
+          {onImportClick && (
             <button
               type="button"
-              onClick={() => setIsFavoriteOnly(!isFavoriteOnly)}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
-                isFavoriteOnly
-                  ? 'bg-amber-50 text-amber-700 border border-amber-200 shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
+              onClick={onImportClick}
+              className="h-7 px-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium rounded flex items-center gap-1 transition-colors"
             >
-              <Star className={`w-3.5 h-3.5 ${isFavoriteOnly ? 'fill-amber-500 text-amber-500' : ''}`} />
-              <span>Favorites</span>
+              <Download className="w-3 h-3 text-slate-500" />
+              <span>Import</span>
             </button>
+          )}
+
+          {/* More ▾ Button */}
+          <div className="relative" ref={moreRef}>
+            <button
+              type="button"
+              onClick={() => setIsMoreOpen(!isMoreOpen)}
+              className="h-7 px-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium rounded flex items-center gap-1 transition-colors"
+            >
+              <span>More</span>
+              <ChevronDown className="w-3 h-3 text-slate-500" />
+            </button>
+
+            {isMoreOpen && (
+              <div className="absolute left-0 mt-1 w-44 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-slate-700 text-xs z-50 animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    openFolderModal();
+                    setIsMoreOpen(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-blue-50 transition-colors"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Manage Folders</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-blue-50 transition-colors text-slate-400 cursor-not-allowed"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Batch Share</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-rose-50 text-rose-600 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Batch Move to Trash</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="h-5 w-px bg-slate-200 hidden sm:block mx-1" />
+          {/* Search Toggle Icon */}
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(!isSearchOpen)}
+            className={`h-7 w-7 bg-white hover:bg-slate-50 border border-slate-300 rounded flex items-center justify-center transition-colors ${
+              isSearchOpen ? 'bg-blue-50 border-blue-400 text-blue-600' : 'text-slate-600'
+            }`}
+            title="Filter by search"
+          >
+            <Search className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Filter Toggle Icon */}
+          <button
+            type="button"
+            className="h-7 w-7 bg-white hover:bg-slate-50 border border-slate-300 rounded flex items-center justify-center text-slate-600 transition-colors"
+            title="Filter"
+          >
+            <Filter className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Expandable Inline Search Input */}
+          {isSearchOpen && (
+            <div className="relative animate-in fade-in slide-in-from-left-2 duration-150">
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search by title, username, website..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-7 pl-3 pr-7 bg-white border border-blue-400 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 w-52 sm:w-64"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Right Toolbar Controls: Pagination, Shows, Sort, View Toggle */}
+        <div className="flex items-center gap-2 text-slate-600">
+          {/* Pagination Counts */}
+          <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+            <span>
+              {itemCount === 0 ? '0' : `1 - ${itemCount}`} of {itemCount}
+            </span>
+            <div className="flex items-center ml-0.5">
+              <button
+                type="button"
+                disabled
+                className="p-0.5 text-slate-300 rounded hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled
+                className="p-0.5 text-slate-300 rounded hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+
+          {/* Shows 50 ▾ */}
+          <div className="flex items-center gap-1 text-[11px]">
+            <span>Shows</span>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="h-6 px-1 bg-white border border-slate-300 rounded text-[11px] text-slate-700 focus:outline-none cursor-pointer"
+            >
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
+
+          <div className="h-4 w-px bg-slate-200 hidden sm:block" />
 
           {/* Sort Selector */}
-          <div className="flex items-center gap-1">
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => onSortChange(e.target.value as SortOption)}
-                className="h-8 pl-2 pr-6 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer appearance-none"
-              >
-                <option value="UPDATED_DESC">Recently Updated</option>
-                <option value="TITLE_ASC">Title (A - Z)</option>
-                <option value="TITLE_DESC">Title (Z - A)</option>
-                <option value="CREATED_DESC">Date Created</option>
-              </select>
-              <ArrowUpDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+          <div className="relative" ref={sortRef}>
+            <button
+              type="button"
+              onClick={() => setIsSortOpen(!isSortOpen)}
+              className="h-7 px-1.5 bg-white hover:bg-slate-50 border border-slate-300 rounded flex items-center gap-1 text-slate-600 transition-colors"
+              title="Sort items"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500" />
+            </button>
 
-            {/* View Mode Toggle */}
-            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-              <button
-                type="button"
-                onClick={() => onToggleViewMode('list')}
-                title="Table List View"
-                className={`p-1 rounded-md transition-all ${
-                  viewMode === 'list'
-                    ? 'bg-white text-blue-600 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <LayoutList className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleViewMode('grid')}
-                title="Grid Cards View"
-                className={`p-1 rounded-md transition-all ${
-                  viewMode === 'grid'
-                    ? 'bg-white text-blue-600 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-            </div>
+            {isSortOpen && (
+              <div className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-slate-700 text-xs z-50 animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSortChange('UPDATED_DESC');
+                    setIsSortOpen(false);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left transition-colors ${
+                    sortBy === 'UPDATED_DESC' ? 'bg-blue-50 text-blue-700 font-bold' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  Recently Updated
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSortChange('TITLE_ASC');
+                    setIsSortOpen(false);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left transition-colors ${
+                    sortBy === 'TITLE_ASC' ? 'bg-blue-50 text-blue-700 font-bold' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  Title (A - Z)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSortChange('TITLE_DESC');
+                    setIsSortOpen(false);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left transition-colors ${
+                    sortBy === 'TITLE_DESC' ? 'bg-blue-50 text-blue-700 font-bold' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  Title (Z - A)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSortChange('CREATED_DESC');
+                    setIsSortOpen(false);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left transition-colors ${
+                    sortBy === 'CREATED_DESC' ? 'bg-blue-50 text-blue-700 font-bold' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  Date Created
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* View Mode Toggle: List vs Grid */}
+          <div className="flex items-center border border-slate-300 rounded overflow-hidden">
+            <button
+              type="button"
+              onClick={() => onToggleViewMode('list')}
+              className={`h-7 w-7 flex items-center justify-center transition-colors ${
+                viewMode === 'list' ? 'bg-slate-100 text-blue-600 font-bold' : 'bg-white text-slate-500 hover:text-slate-800'
+              }`}
+              title="List View"
+            >
+              <LayoutList className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleViewMode('grid')}
+              className={`h-7 w-7 flex items-center justify-center transition-colors ${
+                viewMode === 'grid' ? 'bg-slate-100 text-blue-600 font-bold' : 'bg-white text-slate-500 hover:text-slate-800'
+              }`}
+              title="Grid View"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </div>

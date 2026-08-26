@@ -51,7 +51,7 @@ export const GeneratorPage: React.FC = () => {
   const strength = evaluatePasswordStrength(password);
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl w-full select-none">
       <div>
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
